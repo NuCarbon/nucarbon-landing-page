@@ -2,13 +2,13 @@
 import { db } from './firebase.ts';
 import { isSlug, isUuid } from './ids.ts';
 import {
+  certificateToJSON,
   footprintToJSON,
-  metricsToJSON,
   postToJSON,
   projectToJSON,
   type AuthorDocument,
 } from './schema.ts';
-import type { Author, CommunityPost, Footprint, ImpactMetric, Project } from '../types/app';
+import type { Author, Certificate, CommunityPost, Footprint, Project } from '../types/app';
 import type { UserCalculation } from './calculator.ts';
 
 const COMMUNITY_FEED_SIZE = 50;
@@ -89,7 +89,6 @@ export async function readCommunityPosts(): Promise<CommunityPost[]> {
 export interface UserRecord {
   uid: string;
   footprint: Footprint | null;
-  metrics: ImpactMetric[];
   /** Stored answer codes; decode them with decodeAnswers, which validates them. */
   calculatorAnswers: unknown;
 }
@@ -100,7 +99,6 @@ export async function readUser(uid: string): Promise<UserRecord> {
   return {
     uid,
     footprint: footprintToJSON(data?.footprint),
-    metrics: metricsToJSON(data?.impactMetrics),
     calculatorAnswers: data?.calculator?.answers,
   };
 }
@@ -113,14 +111,22 @@ export async function saveUserCalculation(uid: string, calculation: UserCalculat
   await db().collection('users').doc(uid).set(calculation, { merge: true });
 }
 
-/** Projects the user actively supports (`users/{uid}/supportedProjects/{projectId}`). */
-export async function readSupportedProjectIds(uid: string, limit = 20): Promise<string[]> {
+/** A certificate by its ID; null when it does not exist or is malformed. */
+export async function readCertificate(id: string): Promise<Certificate | null> {
+  if (!isUuid(id)) return null;
+  const doc = await db().collection('certificates').doc(id).get();
+  if (!doc.exists) return null;
+  return validOrSkipped(doc.ref.path, () => certificateToJSON(doc.id, doc.data()))[0] ?? null;
+}
+
+/** Every certificate of an account, newest first. Sorted here to need no composite index. */
+export async function readUserCertificates(uid: string, limit = 100): Promise<Certificate[]> {
   const snapshot = await db()
-    .collection('users')
-    .doc(uid)
-    .collection('supportedProjects')
-    .where('status', '==', 'active')
+    .collection('certificates')
+    .where('ownerUid', '==', uid)
     .limit(limit)
     .get();
-  return snapshot.docs.filter((doc) => doc.data().projectId === doc.id).map((doc) => doc.id);
+  return snapshot.docs
+    .flatMap((doc) => validOrSkipped(doc.ref.path, () => certificateToJSON(doc.id, doc.data())))
+    .sort((a, b) => b.issuedAt - a.issuedAt);
 }

@@ -37,10 +37,13 @@ export function readCheckoutIntent(now = Date.now()): CheckoutIntent | null {
   }
 }
 
-/** Once an order exists, reloading /checkout reads the order instead of creating another. */
+/**
+ * Remembers the order created from the intent. The intent stays: posting it again is idempotent
+ * and returns the same order and Stripe session, so a reload can show the payment form again.
+ * Once the intent expires, /checkout shows where the remembered order stands.
+ */
 export function saveCheckoutOrderId(id: string): void {
   sessionStorage.setItem(ORDER_KEY, id);
-  sessionStorage.removeItem(INTENT_KEY);
 }
 
 export const readCheckoutOrderId = () => sessionStorage.getItem(ORDER_KEY);

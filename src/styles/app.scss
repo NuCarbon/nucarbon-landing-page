@@ -264,7 +264,7 @@ $bottom-nav-height: 4rem;
   gap: var(--spacing-sm);
 
   @include mx.up(md) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   }
 }
 
@@ -298,6 +298,84 @@ $bottom-nav-height: 4rem;
   font-family: var(--font-display);
   font-size: 1.25rem;
   line-height: 1.2;
+}
+
+.certificate-list {
+  display: grid;
+  gap: var(--spacing-sm);
+}
+
+.certificate-card {
+  @include mx.surface(var(--radius-md));
+  display: grid;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+
+  @include mx.up(md) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.certificate-card__body {
+  display: grid;
+  gap: var(--spacing-2xs);
+}
+
+.certificate-card__body p {
+  margin: 0;
+}
+
+.certificate-card__status {
+  justify-self: start;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+
+  &[data-state='active'] {
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+  }
+
+  &[data-state='revoked'] {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}
+
+.certificate-card__project {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.certificate-card__impact {
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+.certificate-card__period {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.certificate-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+
+.certificate-card__link {
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+
+  &[hidden] {
+    display: none;
+  }
 }
 
 /* Projects */

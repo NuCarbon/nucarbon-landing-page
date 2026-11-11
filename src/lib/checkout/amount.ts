@@ -3,6 +3,11 @@
 /** Selectable tonnes of CO₂e per contribution, in steps of 0.01 t. */
 export const QUANTITY_TONNES = { min: 0.01, max: 1000, step: 0.01 } as const;
 
+/** Stripe's minimum charge in BRL (R$ 0,50); smaller totals cannot be paid. */
+export const MIN_CHARGE_CENTS = 50;
+
+export const isChargeable = (totalCents: number) => totalCents >= MIN_CHARGE_CENTS;
+
 /** Shares of the annual footprint offered as presets. */
 export const CONTRIBUTION_PERCENTAGES = [25, 100] as const;
 export type ContributionPercentage = (typeof CONTRIBUTION_PERCENTAGES)[number];

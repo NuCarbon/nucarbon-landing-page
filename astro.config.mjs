@@ -36,6 +36,7 @@ export default defineConfig({
         !page.includes('/app') &&
         !page.includes('/entrar') &&
         !page.includes('/checkout') &&
+        !page.includes('/certificados') &&
         !/^\/calculadora\/(resultado\/|.+\.png$)/.test(new URL(page).pathname),
     }),
   ],

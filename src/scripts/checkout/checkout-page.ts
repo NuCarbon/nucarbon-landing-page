@@ -1,21 +1,44 @@
-// /checkout: turns the project page's selection into an order and registers interest in it.
-import { formatCo2e, formatMoney } from '../../lib/format';
-import type { CheckoutRequest, Order, OrderResponse } from '../../types/app';
+// /checkout: turns the project page's selection into an order, mounts Stripe Embedded Checkout
+// and, when Stripe returns the customer to /checkout?pedido=<id>, follows the order until the
+// certificate is issued.
+import { certificatePath, certificatePdfPath } from '../../lib/certificates';
+import { formatCo2e, formatMoney, formatTrees } from '../../lib/format';
+import { projectPath } from '../../lib/projects';
+import type {
+  CheckoutRequest,
+  CheckoutSessionResponse,
+  Order,
+  OrderResponse,
+} from '../../types/app';
 import { ApiError, getJson, postJson } from '../api';
 import { currentUser, loginUrl } from '../auth';
 import { requireElement, setText } from '../dom';
-import { readCheckoutIntent, readCheckoutOrderId, saveCheckoutOrderId } from './storage';
+import {
+  clearCheckoutState,
+  readCheckoutIntent,
+  readCheckoutOrderId,
+  saveCheckoutOrderId,
+} from './storage';
+import { loadStripeClient } from './stripe';
 
 const messages = {
   expired: 'Esta seleção expirou. Escolha o projeto novamente.',
-  unavailable: 'Esta seleção não está mais disponível.',
-  notFound: 'Não encontramos esta seleção. Escolha o projeto novamente.',
+  notFound: 'Não encontramos esta contribuição. Escolha o projeto novamente.',
   noSelection: 'Nenhuma seleção ativa. Escolha um projeto para contribuir.',
-  load: 'Não foi possível carregar sua seleção. Tente novamente.',
-  confirm: 'Não foi possível registrar seu interesse. Tente novamente.',
+  load: 'Não foi possível carregar sua contribuição. Tente novamente.',
+  payment: 'Não foi possível abrir o pagamento. Recarregue a página para tentar novamente.',
+  failed:
+    'O pagamento não foi concluído e nada foi cobrado. Escolha o projeto para tentar de novo.',
+  footprint: 'Calcule sua pegada antes de escolher uma porcentagem dela.',
+  minimum: 'O valor está abaixo do mínimo para pagamento. Escolha uma quantidade maior.',
+  slow: 'A confirmação está demorando. Você pode fechar esta página: o certificado aparecerá no seu painel assim que o pagamento for confirmado.',
 };
 
+/** Polling after Stripe's redirect: quick at first, then slower, for about four minutes. */
+const POLL_DELAYS_MS = [...Array<number>(10).fill(2000), ...Array<number>(22).fill(10_000)];
+
 const orderPath = (id: string) => `/api/checkouts?id=${encodeURIComponent(id)}`;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function errorMessage(cause: unknown, fallback: string): string {
   if (!(cause instanceof ApiError)) return fallback;
@@ -24,44 +47,34 @@ function errorMessage(cause: unknown, fallback: string): string {
       return cause.message;
     case 404:
       return messages.notFound;
-    case 409:
-      return messages.unavailable;
     case 410:
       return messages.expired;
+    case 400:
+      if (cause.message === 'Saved footprint required') return messages.footprint;
+      return cause.message === 'Amount below minimum' ? messages.minimum : fallback;
     default:
       return fallback;
   }
 }
 
-/**
- * The order for this checkout. A reload reads the order created earlier instead of creating
- * another; the intent's key makes a retried creation return the same order.
- */
-async function loadOrder(): Promise<Order | null> {
-  const orderId = readCheckoutOrderId();
-  if (orderId) return (await getJson<OrderResponse>(orderPath(orderId))).order;
-
-  const intent = readCheckoutIntent();
-  if (!intent) return null;
-  const { key, slug, mode, percentage, quantity } = intent;
-  const request: CheckoutRequest = { key, slug, mode, percentage, quantity };
-  const { order } = await postJson<OrderResponse>('/api/checkouts', request);
-  saveCheckoutOrderId(order.id);
-  return order;
-}
-
 export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
   if (!(await currentUser())) {
-    location.replace(loginUrl('/checkout'));
+    location.replace(loginUrl(`${location.pathname}${location.search}`));
     return;
   }
 
   const status = requireElement(root, '[data-checkout-status]');
   const error = requireElement(root, '[data-checkout-error]');
   const orderBlock = requireElement(root, '[data-checkout-order]');
-  const confirm = requireElement<HTMLButtonElement>(root, '[data-checkout-confirm]');
-  const receipt = requireElement(root, '[data-checkout-receipt]');
-  const back = requireElement(root, '[data-checkout-back]');
+  const payment = requireElement(root, '[data-checkout-payment]');
+  const processing = requireElement(root, '[data-checkout-processing]');
+  const success = requireElement(root, '[data-checkout-success]');
+  const back = requireElement<HTMLAnchorElement>(root, '[data-checkout-back]');
+
+  function showStatus(message: string): void {
+    status.textContent = message;
+    status.hidden = false;
+  }
 
   function showError(message: string): void {
     status.hidden = true;
@@ -69,50 +82,111 @@ export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
     error.hidden = false;
   }
 
-  function render(order: Order): void {
-    status.hidden = true;
-    error.hidden = true;
+  function renderSummary(order: Order): void {
     setText(root, '[data-order-project]', order.projectName);
     setText(root, '[data-order-quantity]', formatCo2e(order.quantityTonnes));
+    setText(root, '[data-order-trees]', formatTrees(order.trees));
     setText(root, '[data-order-price]', formatMoney(order.pricePerTonneCents));
     setText(root, '[data-order-total]', formatMoney(order.totalCents));
-    setText(root, '[data-order-id]', order.id);
+    orderBlock.hidden = false;
+    back.href = projectPath(order.projectSlug);
+    back.textContent = 'Voltar ao projeto';
+  }
 
-    const registered = order.status === 'registered';
-    const confirmable = order.status === 'pending' && order.expiresAt > Date.now();
-    orderBlock.hidden = !registered && !confirmable;
-    confirm.hidden = !confirmable;
-    receipt.hidden = !registered;
-    back.hidden = registered;
+  /** Renders a settled or settling order; returns true once nothing more will change. */
+  function renderOutcome(order: Order): boolean {
+    renderSummary(order);
+    status.hidden = true;
+    processing.hidden = order.status !== 'processing';
 
-    if (!registered && !confirmable) {
-      showError(order.status === 'pending' ? messages.expired : messages.unavailable);
+    if (order.status === 'paid' && order.certificateId) {
+      clearCheckoutState();
+      payment.hidden = true;
+      success.hidden = false;
+      back.hidden = true;
+      requireElement<HTMLAnchorElement>(success, '[data-certificate-link]').href = certificatePath(
+        order.certificateId,
+      );
+      requireElement<HTMLAnchorElement>(success, '[data-certificate-pdf]').href =
+        certificatePdfPath(order.certificateId);
+      return true;
+    }
+    if (order.status === 'failed' || order.status === 'expired') {
+      clearCheckoutState();
+      showError(order.status === 'failed' ? messages.failed : messages.expired);
+      return true;
+    }
+    return false;
+  }
+
+  async function mountPayment(clientSecret: string): Promise<void> {
+    try {
+      const stripe = await loadStripeClient();
+      const checkout = await stripe.createEmbeddedCheckoutPage({ clientSecret });
+      payment.hidden = false;
+      status.hidden = true;
+      checkout.mount(payment);
+    } catch (cause) {
+      console.error(cause);
+      showError(messages.payment);
     }
   }
 
-  confirm.addEventListener('click', async () => {
-    const orderId = readCheckoutOrderId();
-    if (!orderId) return;
-    confirm.disabled = true;
-    error.hidden = true;
-    try {
-      const { order } = await postJson<OrderResponse>(orderPath(orderId), { action: 'confirm' });
-      render(order);
-    } catch (cause) {
-      showError(errorMessage(cause, messages.confirm));
-      // Expired or no longer pending: confirming again cannot succeed.
-      if (cause instanceof ApiError && (cause.status === 409 || cause.status === 410)) {
-        orderBlock.hidden = true;
+  /** After Stripe's redirect: the webhook (or the API's reconciliation) settles the order. */
+  async function followOrder(id: string): Promise<void> {
+    showStatus('Confirmando seu pagamento…');
+    for (const delay of [0, ...POLL_DELAYS_MS]) {
+      await wait(delay);
+      try {
+        const { order } = await getJson<OrderResponse>(orderPath(id));
+        if (renderOutcome(order)) return;
+        if (order.status === 'pending') showStatus('Confirmando seu pagamento…');
+      } catch (cause) {
+        // A 404 will not resolve itself; anything else is retried.
+        if (cause instanceof ApiError && cause.status === 404) {
+          showError(messages.notFound);
+          return;
+        }
       }
-    } finally {
-      confirm.disabled = false;
     }
-  });
+    processing.hidden = true;
+    showStatus(messages.slow);
+  }
 
+  /**
+   * Creates the order and its Checkout Session. The intent's key makes this idempotent, so a
+   * reload gets the same order and the same open session back.
+   */
+  async function startCheckout(): Promise<void> {
+    const intent = readCheckoutIntent();
+    if (!intent) {
+      // The selection expired after an order was created: show where that order stands.
+      const orderId = readCheckoutOrderId();
+      if (!orderId) return showError(messages.noSelection);
+      const { order } = await getJson<OrderResponse>(orderPath(orderId));
+      if (!renderOutcome(order)) {
+        if (order.status === 'processing') void followOrder(order.id);
+        else showError(messages.expired);
+      }
+      return;
+    }
+
+    const { key, slug, mode, percentage, quantity } = intent;
+    const request: CheckoutRequest = { key, slug, mode, percentage, quantity };
+    const { order, clientSecret } = await postJson<CheckoutSessionResponse>(
+      '/api/checkouts',
+      request,
+    );
+    saveCheckoutOrderId(order.id);
+    if (renderOutcome(order)) return;
+    if (clientSecret) await mountPayment(clientSecret);
+    else void followOrder(order.id);
+  }
+
+  const returnedOrder = new URLSearchParams(location.search).get('pedido');
   try {
-    const order = await loadOrder();
-    if (order) render(order);
-    else showError(messages.noSelection);
+    if (returnedOrder) await followOrder(returnedOrder);
+    else await startCheckout();
   } catch (cause) {
     showError(errorMessage(cause, messages.load));
   }

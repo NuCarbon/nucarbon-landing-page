@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Timestamp } from 'firebase-admin/firestore';
+import { sessionOutcome, sessionParams, toOrder } from '../src/server/checkout.ts';
+
+const orderId = '9b2f8f4e-6a39-4c55-9a43-3c8d8a1f0e21';
+const order = {
+  ownerUid: 'firebase-uid',
+  holderName: 'Maria Silva',
+  email: 'maria@example.com',
+  projectId: 'a834e161-c18c-48f6-bc36-091a7c359231',
+  projectSlug: 'projeto-de-teste',
+  projectName: 'Projeto de Teste',
+  municipality: 'Teodoro Sampaio',
+  state: 'SP',
+  quantityTonnes: 4.8,
+  trees: 32,
+  mode: 'percentage',
+  percentage: 100,
+  pricePerTonneCents: 7500,
+  totalCents: 36000,
+  currency: 'brl',
+  status: 'pending',
+  stripeSessionId: 'cs_test_123',
+  certificateId: null,
+  createdAt: Timestamp.fromMillis(1793977200000),
+  expiresAt: Timestamp.fromMillis(1794063600000),
+};
+const session = {
+  id: 'cs_test_123',
+  status: 'complete',
+  payment_status: 'paid',
+  amount_total: 36000,
+  currency: 'brl',
+  metadata: { orderId },
+};
+
+const outcome = (orderChanges = {}, sessionChanges = {}, failed = false) =>
+  sessionOutcome({ ...order, ...orderChanges }, orderId, { ...session, ...sessionChanges }, failed);
+
+test('a paid session of the right amount pays a pending or processing order', () => {
+  assert.equal(outcome(), 'paid');
+  assert.equal(outcome({ status: 'processing' }), 'paid');
+});
+
+test('a completed but unpaid session (Pix) is processing until it settles or fails', () => {
+  assert.equal(outcome({}, { payment_status: 'unpaid' }), 'processing');
+  assert.equal(outcome({ status: 'processing' }, { payment_status: 'unpaid' }), 'ignore');
+  assert.equal(outcome({ status: 'processing' }, { payment_status: 'unpaid' }, true), 'failed');
+});
+
+test('an open session changes nothing and an expired one expires the order', () => {
+  assert.equal(outcome({}, { status: 'open', payment_status: 'unpaid' }), 'ignore');
+  assert.equal(outcome({}, { status: 'expired', payment_status: 'unpaid' }), 'expired');
+});
+
+test('final orders are never changed again', () => {
+  for (const status of ['paid', 'failed', 'expired']) {
+    assert.equal(outcome({ status }), 'ignore', status);
+    assert.equal(outcome({ status }, { status: 'expired' }), 'ignore', status);
+  }
+});
+
+test('a session for another order, session, amount or currency is a mismatch', () => {
+  assert.equal(
+    outcome({}, { metadata: { orderId: 'c3b0a7a2-1d7e-4a51-8f43-0a6e9d2b7c11' } }),
+    'mismatch',
+  );
+  assert.equal(outcome({}, { metadata: null }), 'mismatch');
+  assert.equal(outcome({ stripeSessionId: 'cs_test_other' }), 'mismatch');
+  assert.equal(outcome({ stripeSessionId: null }), 'mismatch');
+  assert.equal(outcome({}, { amount_total: 100 }), 'mismatch');
+  assert.equal(outcome({}, { currency: 'usd' }), 'mismatch');
+});
+
+test('session parameters come from the stored order only', () => {
+  const params = sessionParams(orderId, order, 'https://nucarbon.com.br');
+  assert.equal(params.ui_mode, 'embedded_page');
+  assert.equal(params.mode, 'payment');
+  assert.deepEqual(params.allowed_payment_method_types, ['card', 'pix']);
+  assert.equal(params.client_reference_id, orderId);
+  assert.deepEqual(params.metadata, { orderId });
+  assert.equal(params.customer_email, 'maria@example.com');
+  assert.equal(params.return_url, `https://nucarbon.com.br/checkout?pedido=${orderId}`);
+  assert.equal(params.expires_at, undefined, 'retries must send identical parameters');
+  const [item] = params.line_items;
+  assert.equal(item.quantity, 1);
+  assert.equal(item.price_data.currency, 'brl');
+  assert.equal(item.price_data.unit_amount, 36000);
+  assert.match(item.price_data.product_data.description, /32 árvores/);
+  assert.deepEqual(sessionParams(orderId, order, 'https://nucarbon.com.br'), params);
+  assert.equal(
+    'customer_email' in sessionParams(orderId, { ...order, email: null }, 'https://x.test'),
+    false,
+  );
+});
+
+test('the order JSON exposes no owner, email or Stripe session', () => {
+  const json = toOrder(orderId, order);
+  assert.equal(json.id, orderId);
+  assert.equal(json.createdAt, order.createdAt.toMillis());
+  assert.equal(json.paidAt, null);
+  for (const field of ['ownerUid', 'email', 'holderName', 'stripeSessionId']) {
+    assert.equal(field in json, false, field);
+  }
+});

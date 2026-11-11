@@ -49,6 +49,9 @@ export const formatDate = (timestamp: number) => date.format(timestamp);
 export const formatUpdatedAt = (timestamp: number) => `Atualizado em ${date.format(timestamp)}`;
 
 /** "Campinas, SP" */
+export const formatTrees = (count: number) =>
+  `${integer.format(count)} ${count === 1 ? 'árvore' : 'árvores'}`;
+
 export const formatPlace = ({ municipality, state }: Pick<Project, 'municipality' | 'state'>) =>
   `${municipality}, ${state}`;
 
@@ -84,6 +87,18 @@ export function formatMetric(metric: ImpactMetric): FormattedMetric | null {
       };
     case MetricType.CarbonOffset:
       return { label: 'CO₂e compensado', value: formatCo2e(metric.value), icon: '◌' };
+    case MetricType.ProjectsSupported:
+      return {
+        label: 'Projetos apoiados',
+        value: `${integer.format(metric.value)} ${metric.value === 1 ? 'projeto' : 'projetos'}`,
+        icon: '◆',
+      };
+    case MetricType.FootprintCompensated:
+      return {
+        label: 'Das suas emissões atuais',
+        value: `${formatPercent(metric.value)} compensado`,
+        icon: '%',
+      };
     default:
       return null;
   }

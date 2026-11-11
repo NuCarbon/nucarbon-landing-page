@@ -2,12 +2,15 @@
 import { calculateFootprint } from '../../lib/calculator/calculate';
 import {
   CONTRIBUTION_PERCENTAGES,
+  MIN_CHARGE_CENTS,
   calculateAmount,
+  isChargeable,
   isValidQuantity,
   type AmountInput,
   type ContributionPercentage,
 } from '../../lib/checkout/amount';
-import { formatCo2e, formatMoney, formatTonnes } from '../../lib/format';
+import { treesForTonnes } from '../../lib/checkout/trees';
+import { formatCo2e, formatMoney, formatTonnes, formatTrees } from '../../lib/format';
 import type { CalculatorResultResponse, CheckoutRequest } from '../../types/app';
 import { getJson } from '../api';
 import { currentUser, loginUrl } from '../auth';
@@ -63,6 +66,8 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
   const presets = requireElement<HTMLFieldSetElement>(panel, '[data-presets]');
   const participate = requireElement<HTMLButtonElement>(panel, '[data-participate]');
   const error = requireElement(panel, '[data-contribution-error]');
+  const minimum = requireElement(panel, '[data-minimum-note]');
+  minimum.textContent = `O valor mínimo para pagamento é ${formatMoney(MIN_CHARGE_CENTS)}.`;
   const option = (value: Selection) =>
     requireElement<HTMLInputElement>(presets, `input[value="${value}"]`);
 
@@ -116,8 +121,15 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
       '[data-selected-quantity]',
       choice ? formatCo2e(choice.amount.quantityTonnes) : '—',
     );
+    setText(
+      panel,
+      '[data-selected-trees]',
+      choice ? formatTrees(treesForTonnes(choice.amount.quantityTonnes)) : '—',
+    );
     setText(panel, '[data-total]', choice ? formatMoney(choice.amount.totalCents) : '—');
-    participate.disabled = !choice;
+    const chargeable = choice ? isChargeable(choice.amount.totalCents) : true;
+    minimum.hidden = chargeable;
+    participate.disabled = !choice || !chargeable;
   }
 
   function showError(cause: unknown): void {
@@ -156,7 +168,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
 
   participate.addEventListener('click', () => {
     const choice = currentChoice();
-    if (!choice) return;
+    if (!choice || !isChargeable(choice.amount.totalCents)) return;
     error.hidden = true;
     void continueToCheckout(choice.request);
   });

@@ -1,0 +1,199 @@
+---
+// Public validation page of a support certificate, opened from the QR code on its PDF. The URL
+// is printed on every certificate: never change it (see lib/certificates.ts certificatePath).
+export const prerender = false;
+
+import ProjectNotice from '../../components/projects/ProjectNotice.astro';
+import Badge from '../../components/ui/Badge.astro';
+import Button from '../../components/ui/Button.astro';
+import AppLayout from '../../layouts/AppLayout.astro';
+import { certificateNumber, certificatePdfPath, isCertificateActive } from '../../lib/certificates';
+import { formatCo2e, formatDate, formatPlace, formatTrees } from '../../lib/format';
+import { projectPath } from '../../lib/projects';
+import { readCertificate } from '../../server/repository';
+import type { Certificate } from '../../types/app';
+
+let certificate: Certificate | null = null;
+let unavailable = false;
+try {
+  certificate = await readCertificate(Astro.params.id ?? '');
+} catch (error) {
+  console.error('Certificate lookup failed', error);
+  unavailable = true;
+}
+Astro.response.status = certificate ? 200 : unavailable ? 503 : 404;
+Astro.response.headers.set('Cache-Control', 'no-store');
+
+const active = certificate ? isCertificateActive(certificate) : false;
+const revoked = certificate?.status === 'revoked';
+---
+
+<AppLayout
+  title={
+    certificate
+      ? `Certificado ${certificateNumber(certificate.id)} | Nucarbon`
+      : 'Certificado não encontrado | Nucarbon'
+  }
+  access="public"
+  active="projects"
+>
+  {certificate ? (
+    <article class="certificate" aria-labelledby="certificate-title">
+      <header class="certificate__header">
+        <p class="eyebrow">Validação de certificado</p>
+        <h1 id="certificate-title" class="certificate__title">
+          {revoked ? 'Certificado cancelado' : 'Certificado válido'}
+        </h1>
+        <p
+          class:list={['certificate__status', { 'certificate__status--revoked': revoked }]}
+          role="status"
+        >
+          {revoked
+            ? 'Este certificado foi cancelado e não comprova mais o apoio descrito.'
+            : `Emitido pela Nucarbon. Número ${certificateNumber(certificate.id)}.`}
+        </p>
+      </header>
+
+      <dl class="certificate__details">
+        <div>
+          <dt>Apoiador</dt>
+          <dd>{certificate.holderName}</dd>
+        </div>
+        <div>
+          <dt>Projeto</dt>
+          <dd>
+            <a href={projectPath(certificate.projectSlug)}>{certificate.projectName}</a>
+            <span class="certificate__place">{formatPlace(certificate)}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Equivalente a</dt>
+          <dd>
+            {formatTrees(certificate.trees)}
+            <span class="certificate__place">{formatCo2e(certificate.quantityTonnes)}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Emitido em</dt>
+          <dd>{formatDate(certificate.issuedAt)}</dd>
+        </div>
+        <div>
+          <dt>Período do apoio</dt>
+          <dd>
+            {formatDate(certificate.issuedAt)} a {formatDate(certificate.validUntil)}
+            {!revoked && (
+              <Badge tone={active ? 'primary' : 'neutral'}>{active ? 'Ativo' : 'Encerrado'}</Badge>
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <p class="certificate__note">
+        Cada apoio compensa as emissões indicadas durante 12 meses a partir da emissão.
+      </p>
+
+      {!revoked && (
+        <Button href={certificatePdfPath(certificate.id)} variant="outline" download>
+          Baixar certificado em PDF
+        </Button>
+      )}
+    </article>
+  ) : unavailable ? (
+    <ProjectNotice
+      headingLevel={1}
+      title="Validação temporariamente indisponível"
+      message="Não foi possível consultar este certificado agora. Tente novamente em alguns minutos."
+    />
+  ) : (
+    <ProjectNotice
+      headingLevel={1}
+      title="Certificado não encontrado"
+      message="Não existe certificado Nucarbon com este código. Confira o endereço ou o QR code."
+      showProjectsLink
+    />
+  )}
+</AppLayout>
+
+<style lang="scss">
+  @use '../../styles/mixins' as mx;
+
+  .certificate {
+    @include mx.surface(var(--radius-lg));
+
+    display: grid;
+    justify-items: start;
+    gap: var(--spacing-md);
+    max-width: 40rem;
+    padding: var(--spacing-lg) var(--spacing-md);
+    box-shadow: var(--shadow-card);
+
+    @include mx.up(sm) {
+      padding: var(--spacing-lg);
+    }
+  }
+
+  .certificate__title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+  }
+
+  .certificate__status {
+    margin: 0;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--radius-sm);
+    background: var(--color-success-soft);
+    color: var(--color-success);
+    font-weight: 600;
+  }
+
+  .certificate__status--revoked {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  .certificate__details {
+    display: grid;
+    gap: var(--spacing-sm);
+    width: 100%;
+    margin: 0;
+    padding-block: var(--spacing-md);
+    border-block: 1px solid var(--color-border);
+
+    div {
+      display: grid;
+      gap: var(--spacing-2xs);
+
+      @include mx.up(sm) {
+        grid-template-columns: 10rem minmax(0, 1fr);
+        gap: var(--spacing-sm);
+      }
+    }
+  }
+
+  .certificate__details dt {
+    color: var(--color-text-muted);
+  }
+
+  .certificate__details dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+    margin: 0;
+    color: var(--color-text);
+    font-weight: 700;
+  }
+
+  .certificate__place {
+    flex-basis: 100%;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .certificate__note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+</style>

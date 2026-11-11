@@ -7,10 +7,12 @@ conventions and invariants that are not obvious from the code.
 ## Stack
 
 - Astro 6 with `@astrojs/netlify`. Pages are static unless they export `prerender = false`
-  (`/projetos`, `/projetos/[slug]`, `/app/projetos` redirect, `sitemap-projetos.xml`).
+  (`/projetos`, `/projetos/[slug]`, `/app/projetos` redirect, `sitemap-projetos.xml`,
+  `/certificados/[id]` and `/certificados/[id].pdf`).
 - SCSS in component `<style lang="scss">` blocks plus `src/styles/{global,app}.scss`.
 - Firebase Auth in the browser, `firebase-admin`/Firestore on the server, Netlify Functions v2 for
-  `/api/*`.
+  `/api/*`. Payments: Stripe Embedded Checkout (`stripe` on the server, `@stripe/stripe-js` in the
+  browser), currently a sandbox.
 - Node ≥ 22.7. Tests are plain `node --test` suites run with `--experimental-transform-types`, so
   they import `.ts` sources directly.
 - The brand is spelled **Nucarbon** (never "NuCarbon"). UI copy is Brazilian Portuguese; code,
@@ -52,12 +54,25 @@ script 404s) until it is restarted.
   anything else with `console.error` before returning a generic 500. Use `json()` (adds
   `cache-control: no-store`) and `readJsonBody()` (415/413/400). `requireUser` returns 401 only for
   token errors; Firebase misconfiguration is a 500.
-- `ids.ts` (UUID/slug checks), `schema.ts` (`validateDocument`, `isEnumValue`), `repository.ts`
-  (`readProjects`, `readProjectBySlug`, `readProjectsByIds`, `readCommunityPosts`; bad records are
-  skipped and logged, not 500s), `checkout.ts`, `calculator.ts`.
+- `ids.ts` (UUID/slug checks), `schema.ts` (`validateDocument`, `isEnumValue`,
+  `certificateToJSON`), `repository.ts` (`readProjects`, `readProjectBySlug`, `readProjectsByIds`,
+  `readCommunityPosts`, `readCertificate`, `readUserCertificates`; bad records are skipped and
+  logged, not 500s), `calculator.ts`.
+- `checkout.ts`: `createCheckout` (idempotent order + Checkout Session), `getOrder` (settles a
+  pending order against Stripe), `applySessionUpdate` (the only place that marks an order paid and
+  issues its certificate, in one transaction; used by the webhook and by `getOrder`), and the pure
+  `sessionOutcome`/`sessionParams`. Session parameters must derive only from the stored order:
+  they are sent with a Stripe idempotency key, and different parameters on a retry are an error.
+- `stripe.ts` (lazy client; refuses `sk_live_` keys unless `STRIPE_LIVE_MODE=true`) and
+  `stripe-webhook.ts` (`createStripeWebhookHandler(verify, apply)`: raw body, signature first).
+  The Stripe SDK pins its API version: read its types before using a parameter (e.g. `ui_mode`
+  is `'embedded_page'` and the method list is `allowed_payment_method_types`).
 - `share-image.ts` (pure: `shareImageView` → satori tree → SVG/PNG; flexbox only, no "₂" glyph in
-  Kollektif) and `share-image-assets.ts` (Vite-only `?inline` fonts, logo and resvg wasm; tests
-  read the files with fs).
+  Kollektif; exports the `row`/`column`/`text`/`co2e` primitives, `renderTreeSvg` and `svgToPng`)
+  and `share-image-assets.ts` (Vite-only `?inline` fonts, logo and resvg wasm; tests read the
+  files with fs, see `tests/image-helpers.mjs`).
+- `certificate-image.ts`: `certificateView` → satori tree (A4 landscape, QR code from `uqr`) →
+  PNG → one-page PDF (`pdf-lib`). Same constraints and assets as the share images.
 
 ### Browser building blocks (`src/scripts`)
 
@@ -65,6 +80,9 @@ script 404s) until it is restarted.
   `signInAndSyncDraft`, `signOutUser`, `loginUrl(returnTo)`, `requireSignedIn`.
 - `api.ts`: `authorizedFetch` (fresh ID token per call, one retry on 401), `getJson`, `postJson`,
   `ApiError { status }`. Do not hand-roll `fetch` with tokens.
+- `checkout/checkout-page.ts` (mounts Embedded Checkout, then follows `/checkout?pedido=<id>`
+  after Stripe's redirect) and `checkout/stripe.ts` (`loadStripeClient`; Stripe.js always comes
+  from js.stripe.com, never bundled).
 - `dom.ts` (`setText`, `requireElement`, `cloneTemplate`), `user-display.ts` (`renderUser`,
   `renderGuest`), `checkout/storage.ts` (validated reads of the checkout keys).
 - Dynamic lists render from a `<template>` holding the real Astro component, filled by a script
@@ -81,18 +99,24 @@ script 404s) until it is restarted.
   `coefficients.ts`, `categories.ts`, `tips.ts`, `share.ts` (`encodeShareCode`/`decodeShareCode`,
   share URLs and image sizes).
 - `checkout/amount.ts` (`calculateAmount`, `QUANTITY_TONNES`, `CONTRIBUTION_PERCENTAGES`),
+  `checkout/trees.ts` (`treesForTonnes`), `certificates.ts` (`CERTIFICATE_VALIDITY_MS` = 365 days,
+  `isCertificateActive`, `supportSummary` for the dashboard, `certificatePath`, `certificateNumber`),
   `urls.ts` (`safeReturnTo`, `loginPath`), `projects.ts` (`projectPath`, `projectCardView`,
   `setProjectsCacheHeaders`), `share-links.ts` (`withShareUtm`, `shareMessage`,
   `socialShareHref`), `cache.ts` (`setDeterministicCacheHeaders` for URL-determined responses).
 
 ## Invariants — do not change
 
-- Page URLs, including the `/app/projetos` → `/projetos` 301, and API paths.
+- Page URLs, including the `/app/projetos` → `/projetos` 301, and API paths. Above all
+  `/certificados/<id>`: it is printed in every certificate's QR code.
 - Landing anchors `#quem-somos #solucoes #creditos-carbono #time #faq #contato` and project-page
   anchors `#sobre #especies #localizacao #impactos #linha-do-tempo #metodologia #documentos`.
 - `nucarbon:*` localStorage/sessionStorage keys.
 - Firestore enum values and the numeric storage codes in `src/server/calculator.ts` (stored data
-  depends on them; never renumber — a test checks they cover `SUPPORTED_ANSWERS`).
+  depends on them; never renumber — a test checks they cover `SUPPORTED_ANSWERS`). This includes
+  `MetricType` 3/4 and the stored status strings of orders and certificates.
+- Issued certificates are never edited: trees and tonnes are frozen at order time, so a change
+  to `treeAbsorption` or a project's price only affects new orders.
 - Contact form field names `nome email assunto mensagem` (the Apps Script reads them).
 - Emission factors in `lib/calculator/coefficients.ts` are product decisions, not refactor targets.
 - Share code v1 tables in `lib/calculator/share.ts` (shared links depend on them; a new option
@@ -178,8 +202,16 @@ one transaction creates missing docs and fills only absent fields (idempotent).
 
 ## Known open items
 
-- Live projects have `pricePerTonneCents: 100`, while fixtures use 7500 (R$ 75/t).
-- `treeAbsorption = 0.15` t/tree/year looks high (published figures are ~0.02).
+- Live projects have `pricePerTonneCents: 100`, while fixtures use 7500 (R$ 75/t). With Stripe
+  this is a real price (R$ 1,00/t): totals under `MIN_CHARGE_CENTS` (R$ 0,50, Stripe's BRL
+  minimum) are refused, so small quantities cannot be paid there.
+- `treeAbsorption = 0.15` t/tree/year looks high (published figures are ~0.02). Certificates use
+  it for their tree count (`treesForTonnes`).
+- Payments: refunds do not revoke certificates yet (`status: 'revoked'` exists for that); guest
+  checkout ("pay first, sign in after") and claiming by email are not built, although orders and
+  certificates already allow a null `ownerUid`; payments do not update a project's
+  `participants`/`treesPlanted`.
+- Stripe keys are `REPLACE_ME` placeholders; set sandbox keys and the webhook (README).
 - Seed copy still contains placeholders ("Projeto ilustrativo", "Município não informado").
 - Confirm after a deploy that `netlify.toml` security headers reach SSR responses.
 - `netlify dev` shows Astro's default 404 page.

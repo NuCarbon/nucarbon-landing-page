@@ -3,7 +3,8 @@
 // scripts/projects/contribution-panel.ts adds the footprint presets and enables the button.
 import Button from '../ui/Button.astro';
 import { CONTRIBUTION_PERCENTAGES, QUANTITY_TONNES } from '../../lib/checkout/amount';
-import { formatCo2e, formatMoney, formatTonnes } from '../../lib/format';
+import { treesForTonnes } from '../../lib/checkout/trees';
+import { formatCo2e, formatMoney, formatTonnes, formatTrees } from '../../lib/format';
 import { projectPath } from '../../lib/projects';
 import type { Project } from '../../types/app';
 
@@ -77,6 +78,10 @@ const initialQuantity = 1;
       <dt>Quantidade selecionada</dt>
       <dd data-selected-quantity>{formatCo2e(initialQuantity)}</dd>
     </div>
+    <div>
+      <dt>Equivalente a</dt>
+      <dd data-selected-trees>{formatTrees(treesForTonnes(initialQuantity))}</dd>
+    </div>
     <div class="panel__total">
       <dt>Total estimado</dt>
       <dd data-total>{formatMoney(initialQuantity * price)}</dd>
@@ -86,10 +91,11 @@ const initialQuantity = 1;
   <Button block size="lg" data-participate disabled>
     Participar deste projeto
   </Button>
+  <p class="panel__hint" data-minimum-note role="status" hidden></p>
   <p class="panel__error" data-contribution-error role="alert" hidden></p>
   <p class="panel__disclaimer">
-    O pagamento ainda não está disponível. Você pode registrar seu interesse; nenhum valor será
-    cobrado.
+    O apoio compensa a quantidade escolhida por 12 meses e gera um certificado com QR code de
+    validação. Pagamento por cartão ou Pix.
   </p>
 </aside>
 

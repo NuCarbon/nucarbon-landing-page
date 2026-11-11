@@ -31,6 +31,9 @@ npm run dev:netlify   # http://localhost:8888, with /api/* functions
 | `PUBLIC_FEATURE_PROJECTS_CTA`                                                                                    | tracked `.env`                              | Feature flag (`'true'` turns it on)     |
 | `FIREBASE_PROJECT_ID`                                                                                            | tracked `.env` locally; Netlify UI deployed | Firebase Admin, seed project guard      |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`                                                                  | `.env.local` (ignored); Netlify UI deployed | Firebase Admin (server only)            |
+| `PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                  | tracked `.env`                              | Stripe.js on `/checkout`                |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                     | `.env.local` (ignored); Netlify UI deployed | Stripe API and webhook signatures       |
+| `STRIPE_LIVE_MODE`                                                                                               | Netlify UI, only when going live            | `'true'` allows `sk_live_` keys         |
 
 `PUBLIC_*` values are not secret and end up in the browser bundle. They are inlined at build time,
 so changing one in the Netlify UI needs a redeploy. Feature flags (`PUBLIC_FEATURE_*`, read in
@@ -38,6 +41,26 @@ so changing one in the Netlify UI needs a redeploy. Feature flags (`PUBLIC_FEATU
 Deployed functions and SSR pages read `process.env` at runtime, so every server variable must also
 be set in the Netlify UI; `.env` files are only read locally. In Firebase Authentication, enable
 Google sign-in and authorize the local and deployed domains.
+
+### Stripe (sandbox)
+
+Payments run on a Stripe sandbox: the `.env` files hold `REPLACE_ME` placeholders, and the server
+refuses `sk_live_` keys unless `STRIPE_LIVE_MODE=true`.
+
+1. In the Stripe dashboard (test mode), copy the publishable and secret keys into
+   `PUBLIC_STRIPE_PUBLISHABLE_KEY` (`.env`) and `STRIPE_SECRET_KEY` (`.env.local`), and enable
+   **Pix** under payment methods (cards are on by default). Checkout only offers methods that are
+   both enabled there and allowed by the session (`card`, `pix`).
+2. Locally: `stripe listen --forward-to localhost:8888/api/stripe-webhook` prints the
+   `whsec_…` value for `STRIPE_WEBHOOK_SECRET`. Without it, `GET /api/checkouts?id=` still settles
+   orders by asking Stripe for the session when the customer returns.
+3. Deployed: add a webhook endpoint for `https://<site>/api/stripe-webhook` with the events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed` and `checkout.session.expired`, and set its signing
+   secret in the Netlify UI.
+
+Test with card `4242 4242 4242 4242` (any future date and CVC), `4000 0000 0000 0002` for a
+decline, or Pix in test mode.
 
 ## Scripts
 
@@ -54,10 +77,10 @@ Google sign-in and authorize the local and deployed domains.
 
 | Path                 | Contents                                                                                                                    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages`          | Routes: marketing, `/calculadora` (+ `/como-funciona`), `/projetos`, `/app`, `/entrar`, `/checkout`, `sitemap-projetos.xml` |
+| `src/pages`          | Routes: marketing, `/calculadora`, `/projetos`, `/app`, `/entrar`, `/checkout`, `/certificados/<id>[.pdf]`, sitemaps        |
 | `src/components`     | Astro components by area (`sections`, `calculator`, `projects`, `app`, `layout`, `ui`, …)                                   |
 | `src/lib`            | Isomorphic code (browser, SSR and Node tests): formatting, calculator rules, contribution pricing, URL safety               |
-| `src/server`         | Server-only code: HTTP helpers and auth, Firebase Admin, Firestore schema validation and repository, checkout               |
+| `src/server`         | Server-only code: HTTP and auth, Firebase Admin, Firestore schema and repository, Stripe checkout, share/certificate images |
 | `src/scripts`        | Browser-only code: auth, API client, calculator controller, checkout session storage                                        |
 | `src/types/app.ts`   | Domain types and API contracts shared by server and browser                                                                 |
 | `netlify/functions`  | API handlers only (`api-*.ts`); shared logic stays in `src/server`                                                          |
@@ -70,19 +93,26 @@ value imports there use explicit `.ts` extensions and cannot use `astro:*` or `i
 
 ## API
 
-All endpoints require a Firebase ID token (`Authorization: Bearer <token>`); identity comes only
-from the verified token. Responses are JSON with `cache-control: no-store`; errors are
-`{ "error": string }`.
+Endpoints require a Firebase ID token (`Authorization: Bearer <token>`); identity comes only from
+the verified token. The exception is `/api/stripe-webhook`, authenticated by Stripe's signature.
+Responses are JSON with `cache-control: no-store`; errors are `{ "error": string }`.
 
 | Endpoint                 | Methods                                                                                        |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
-| `/api/dashboard`         | `GET` footprint, verified metrics, supported and suggested projects                            |
+| `/api/dashboard`         | `GET` footprint, 12-month impact metrics, certificates, supported and suggested projects       |
 | `/api/community`         | `GET` latest community posts                                                                   |
 | `/api/calculator-result` | `GET` saved answers and footprint; `POST { answers }` saves a calculation                      |
-| `/api/checkouts`         | `GET ?id=` reads an order; `POST` creates one; `POST ?id=` `{ action: 'confirm' }` confirms it |
+| `/api/checkouts`         | `POST` creates or resumes an order → `{ order, clientSecret }`; `GET ?id=` reads (and settles) |
+| `/api/stripe-webhook`    | `POST` Stripe Checkout Session events (signature-verified, idempotent)                         |
 
-The server recalculates footprints and contribution totals; client totals are never trusted.
-Registering a contribution does not collect money or record verified compensation.
+The server recalculates footprints and contribution totals; client totals are never trusted. A
+certificate is issued only when Stripe reports the session as paid with the order's exact amount
+and currency. Each certificate counts towards the dashboard for 365 days; afterwards it stays
+listed as ended.
+
+Public pages: `/certificados/<id>` validates a certificate (the URL in its QR code) and
+`/certificados/<id>.pdf` downloads it. The random certificate ID is the only key, and neither
+shows the owner's account, email or amount paid.
 
 ## Firestore
 
@@ -90,17 +120,21 @@ Browser access is denied by [`firestore.rules`](./firestore.rules); all reads an
 through the server with Firebase Admin. Documents are validated on write and on read by
 [`src/server/schema.ts`](./src/server/schema.ts); list endpoints skip (and log) invalid records.
 
-| Path                                           | Purpose                                                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `projects/{uuid}`                              | Project content, publication flag, price in cents, and Firestore coordinates and timestamps |
-| `authors/{uuid}`                               | Community author names                                                                      |
-| `posts/{uuid}`                                 | Community posts and reactions                                                               |
-| `users/{firebaseUid}`                          | Saved calculator answers, footprint, and any verified impact metrics                        |
-| `users/{firebaseUid}/supportedProjects/{uuid}` | Projects the user supports (`status: 'active'`, `projectId` equal to the document ID)       |
-| `users/{firebaseUid}/orders/{uuid}`            | Contribution selections and their status; the client-generated key is the order ID          |
+| Path                                | Purpose                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `projects/{uuid}`                   | Project content, publication flag, price in cents, and Firestore coordinates and timestamps |
+| `authors/{uuid}`                    | Community author names                                                                      |
+| `posts/{uuid}`                      | Community posts and reactions                                                               |
+| `users/{firebaseUid}`               | Saved calculator answers and footprint                                                      |
+| `orders/{uuid}`                     | Contributions and their payment status; the client-generated key is the order ID            |
+| `certificates/{uuid}`               | Certificates of paid orders (`ownerUid`, trees, tonnes, `issuedAt`, `validUntil`)           |
+| `users/{firebaseUid}/orders/{uuid}` | Legacy "registered interest" selections from before payments; no longer read                |
 
 Only published projects appear on the site. Enum fields (`biome`, `status`, metric and reaction
-types) and calculator answers are stored as numeric codes: never renumber or reuse one.
+types) and calculator answers are stored as numeric codes: never renumber or reuse one. Order and
+certificate statuses are stored strings (`pending | processing | paid | failed | expired`,
+`valid | revoked`): never rename one. Orders and certificates carry a nullable `ownerUid` so that
+a future "pay first, sign in after" checkout can attach them to an account.
 
 ## Seeding
 

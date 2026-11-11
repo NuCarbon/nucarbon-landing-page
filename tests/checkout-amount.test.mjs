@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateAmount } from '../src/lib/checkout/amount.ts';
+import { calculateAmount, isChargeable, MIN_CHARGE_CENTS } from '../src/lib/checkout/amount.ts';
 
 test('manual quantities and percentage selections use integer cents', () => {
   assert.deepEqual(calculateAmount({ mode: 'manual', quantity: 0.29 }, 7500), {
@@ -30,4 +30,15 @@ test('rejects invalid quantities and prices', () => {
     calculateAmount({ mode: 'percentage', percentage: 50, annualFootprint: 4.8 }, 7500),
   );
   assert.throws(() => calculateAmount({ mode: 'manual', quantity: 1 }, 0));
+});
+
+test("totals below Stripe's BRL minimum cannot be charged", () => {
+  assert.equal(MIN_CHARGE_CENTS, 50);
+  assert.equal(isChargeable(49), false);
+  assert.equal(isChargeable(50), true);
+  // At the live R$ 1,00/t, the 0,01 t minimum quantity totals R$ 0,01.
+  assert.equal(
+    isChargeable(calculateAmount({ mode: 'manual', quantity: 0.01 }, 100).totalCents),
+    false,
+  );
 });

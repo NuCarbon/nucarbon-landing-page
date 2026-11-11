@@ -13,6 +13,8 @@ export enum ProjectStatus {
 export enum MetricType {
   TreesSupported = 1,
   CarbonOffset = 2,
+  ProjectsSupported = 3,
+  FootprintCompensated = 4, // Ratio of the current annual footprint (may exceed 1).
 }
 export enum ReactionType {
   Heart = 1,
@@ -54,7 +56,7 @@ export interface Project {
 
 export interface ImpactMetric {
   type: MetricType;
-  value: number; // Tree count or tonnes CO₂e, determined by type.
+  value: number; // Tree or project count, tonnes CO₂e or a ratio, determined by type.
 }
 
 export interface Footprint {
@@ -64,7 +66,10 @@ export interface Footprint {
 
 export interface Dashboard {
   footprint: Footprint | null;
+  /** Computed from the certificates still within their 12-month window. */
   metrics: ImpactMetric[];
+  /** Every certificate of the account, newest first, including ended ones. */
+  certificates: Certificate[];
   projects: Project[];
   supportedProjects: Project[];
 }
@@ -98,7 +103,11 @@ export interface CalculatorResultResponse {
 }
 
 export type ContributionMode = 'manual' | 'percentage';
-export type OrderStatus = 'pending' | 'registered';
+/**
+ * `processing`: the customer finished Stripe Checkout but the payment (e.g. Pix) is not settled.
+ * Stored strings: never rename a value.
+ */
+export type OrderStatus = 'pending' | 'processing' | 'paid' | 'failed' | 'expired';
 
 /** Body of POST /api/checkouts. Quantity is ignored for percentage selections. */
 export interface CheckoutRequest {
@@ -115,6 +124,7 @@ export interface Order {
   projectSlug: string;
   projectName: string;
   quantityTonnes: number;
+  trees: number;
   mode: ContributionMode;
   percentage: ContributionPercentage | null;
   pricePerTonneCents: number;
@@ -122,11 +132,37 @@ export interface Order {
   status: OrderStatus;
   createdAt: number; // Unix milliseconds.
   expiresAt: number;
-  registeredAt: number | null;
+  paidAt: number | null;
+  certificateId: UUID | null;
 }
 
 export interface OrderResponse {
   order: Order;
+}
+
+/** POST /api/checkouts: the order and the Stripe Embedded Checkout client secret. */
+export interface CheckoutSessionResponse {
+  order: Order;
+  clientSecret: string | null; // Null once the order no longer needs a payment form.
+}
+
+/** Stored strings: never rename a value. `revoked` is reserved for refunds. */
+export type CertificateStatus = 'valid' | 'revoked';
+
+/** Proof of a paid contribution; it counts towards the dashboard for 12 months. */
+export interface Certificate {
+  id: UUID;
+  holderName: string;
+  projectId: UUID;
+  projectSlug: string;
+  projectName: string;
+  municipality: string;
+  state: string;
+  trees: number;
+  quantityTonnes: number;
+  status: CertificateStatus;
+  issuedAt: number; // Unix milliseconds.
+  validUntil: number;
 }
 
 export interface ApiErrorBody {

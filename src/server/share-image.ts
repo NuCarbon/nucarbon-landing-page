@@ -33,7 +33,7 @@ export const SHARE_IMAGE_PALETTE = {
 } as const;
 
 const palette = SHARE_IMAGE_PALETTE;
-const FONT_FAMILY = 'Kollektif';
+export const FONT_FAMILY = 'Kollektif';
 
 export interface ShareImageAssets {
   /** Kollektif Regular and Bold TTFs. */
@@ -121,7 +121,7 @@ export function shareImageView(result: CalculationResult | null): ShareImageView
 }
 
 // Minimal satori element tree (the shape of a React element, without React).
-type Style = Record<string, string | number>;
+export type Style = Record<string, string | number>;
 export type ShareImageNode = ShareImageElement | string;
 export interface ShareImageElement {
   type: string;
@@ -129,18 +129,23 @@ export interface ShareImageElement {
 }
 
 // Satori defaults to content-box sizing; the layout below assumes border-box like the site.
-function h(type: string, style: Style, ...children: ShareImageNode[]): ShareImageElement {
+export function h(type: string, style: Style, ...children: ShareImageNode[]): ShareImageElement {
   return { type, props: { style: { boxSizing: 'border-box', ...style }, children } };
 }
 
-const row = (style: Style, ...children: ShareImageNode[]) =>
+export const row = (style: Style, ...children: ShareImageNode[]) =>
   h('div', { display: 'flex', ...style }, ...children);
-const column = (style: Style, ...children: ShareImageNode[]) =>
+export const column = (style: Style, ...children: ShareImageNode[]) =>
   h('div', { display: 'flex', flexDirection: 'column', ...style }, ...children);
-const text = (style: Style, value: string) => h('div', { display: 'flex', ...style }, value);
+export const text = (style: Style, value: string) => h('div', { display: 'flex', ...style }, value);
 
 /** `before` + "CO" + a subscript-like "2" + `after`, at `size` px. */
-function co2e(size: number, before: string, after: string, style: Style = {}): ShareImageElement {
+export function co2e(
+  size: number,
+  before: string,
+  after: string,
+  style: Style = {},
+): ShareImageElement {
   return row(
     { alignItems: 'flex-start', fontSize: size, lineHeight: 1, ...style },
     `${before}CO`,
@@ -402,14 +407,15 @@ export function shareImageTree(
   );
 }
 
-export async function renderShareImageSvg(
-  view: ShareImageView,
-  format: ShareImageFormat,
-  assets: ShareImageAssets,
+/** Renders any satori tree with Kollektif Regular and Bold. */
+export async function renderTreeSvg(
+  tree: ShareImageElement,
+  width: number,
+  height: number,
+  assets: Pick<ShareImageAssets, 'regular' | 'bold'>,
 ): Promise<string> {
-  const { width, height } = SHARE_IMAGE_SIZES[format];
   // satori's ReactNode type comes from React, which this project does not install.
-  return satori(shareImageTree(view, format, assets.logoDataUrl) as never, {
+  return satori(tree as never, {
     width,
     height,
     fonts: [
@@ -417,6 +423,15 @@ export async function renderShareImageSvg(
       { name: FONT_FAMILY, data: assets.bold, weight: 700, style: 'normal' },
     ],
   });
+}
+
+export function renderShareImageSvg(
+  view: ShareImageView,
+  format: ShareImageFormat,
+  assets: ShareImageAssets,
+): Promise<string> {
+  const { width, height } = SHARE_IMAGE_SIZES[format];
+  return renderTreeSvg(shareImageTree(view, format, assets.logoDataUrl), width, height, assets);
 }
 
 let wasmReady: Promise<void> | null = null;
@@ -429,18 +444,14 @@ function initResvg(wasm: ArrayBuffer): Promise<void> {
   return wasmReady;
 }
 
-export async function renderShareImagePng(
-  view: ShareImageView,
-  format: ShareImageFormat,
-  assets: ShareImageAssets,
+/** Rasterizes an SVG to a PNG `width` pixels wide. */
+export async function svgToPng(
+  svg: string | Promise<string>,
+  width: number,
+  wasm: ArrayBuffer,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const [svg] = await Promise.all([
-    renderShareImageSvg(view, format, assets),
-    initResvg(assets.wasm),
-  ]);
-  const resvg = new Resvg(svg, {
-    fitTo: { mode: 'width', value: SHARE_IMAGE_SIZES[format].width },
-  });
+  const [source] = await Promise.all([svg, initResvg(wasm)]);
+  const resvg = new Resvg(source, { fitTo: { mode: 'width', value: width } });
   const image = resvg.render();
   try {
     // A copy typed over ArrayBuffer, which Response and Blob accept.
@@ -449,4 +460,16 @@ export async function renderShareImagePng(
     image.free();
     resvg.free();
   }
+}
+
+export function renderShareImagePng(
+  view: ShareImageView,
+  format: ShareImageFormat,
+  assets: ShareImageAssets,
+): Promise<Uint8Array<ArrayBuffer>> {
+  return svgToPng(
+    renderShareImageSvg(view, format, assets),
+    SHARE_IMAGE_SIZES[format].width,
+    assets.wasm,
+  );
 }

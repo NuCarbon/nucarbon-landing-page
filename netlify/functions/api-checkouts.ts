@@ -1,32 +1,21 @@
 import type { Config } from '@netlify/functions';
-import {
-  confirmOrder,
-  createOrder,
-  getOrder,
-  parseCheckoutRequest,
-} from '../../src/server/checkout';
+import { createCheckout, getOrder, parseCheckoutRequest } from '../../src/server/checkout';
 import { HttpError, json, readJsonBody, route } from '../../src/server/http';
-import { isRecord } from '../../src/server/schema';
-
-const orderId = (request: Request) => new URL(request.url).searchParams.get('id');
 
 export default route(
   {
-    // GET ?id=… reads an order.
+    // GET ?id=… reads an order, settling it against Stripe while it awaits payment.
     GET: async (request, _context, user) => {
-      const id = orderId(request);
+      const id = new URL(request.url).searchParams.get('id');
       if (!id) throw new HttpError(400, 'Order ID required');
       return json({ order: await getOrder(user.uid, id) });
     },
-    // POST creates an order from a CheckoutRequest; POST ?id=… with { action: 'confirm' } confirms it.
+    // POST creates (or resumes) an order from a CheckoutRequest and its Stripe Checkout Session.
     POST: async (request, _context, user) => {
-      const id = orderId(request);
-      const body = await readJsonBody(request);
-      if (!id) return json({ order: await createOrder(user.uid, parseCheckoutRequest(body)) });
-      if (isRecord(body) && body.action === 'confirm') {
-        return json({ order: await confirmOrder(user.uid, id) });
-      }
-      throw new HttpError(400, 'Invalid request');
+      const checkout = parseCheckoutRequest(await readJsonBody(request));
+      // Stripe returns the customer to this origin, so previews and localhost work too.
+      const origin = new URL(request.url).origin;
+      return json(await createCheckout(user, checkout, origin));
     },
   },
   { auth: true, errorMessage: 'Unable to process checkout' },

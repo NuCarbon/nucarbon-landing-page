@@ -3,6 +3,7 @@ import LoadingState from '../../ui/LoadingState.astro';
 import AppError from '../AppError.astro';
 import AppPageIntro from '../AppPageIntro.astro';
 import ProjectGrid from '../projects/ProjectGrid.astro';
+import CertificateCard from './CertificateCard.astro';
 import DashboardSkeleton from './DashboardSkeleton.astro';
 import FootprintCard from './FootprintCard.astro';
 import ImpactMetrics from './ImpactMetrics.astro';
@@ -26,11 +27,21 @@ import ImpactMetrics from './ImpactMetrics.astro';
     <FootprintCard />
 
     <section class="app-section">
-      <h2 class="app-section__title">Impacto verificado</h2>
+      <h2 class="app-section__title">Seu impacto nos últimos 12 meses</h2>
       <ImpactMetrics />
       <p class="app-empty" data-metrics-empty hidden>
-        Ainda não há impacto verificado na sua conta.
+        Você ainda não tem apoios ativos. Cada apoio a um projeto compensa suas emissões por 12
+        meses. <a href="/projetos">Conheça os projetos</a>.
       </p>
+    </section>
+
+    <section class="app-section" data-certificates hidden>
+      <h2 class="app-section__title">Seus certificados</h2>
+      <div class="certificate-list" data-certificate-list>
+        <template data-item-template>
+          <CertificateCard />
+        </template>
+      </div>
     </section>
 
     <section class="app-section" data-supported-projects hidden>
@@ -59,6 +70,7 @@ import ImpactMetrics from './ImpactMetrics.astro';
 
 <script>
   import { formatMetric } from '../../../lib/format';
+  import { fillCertificateCard } from '../../../scripts/app/certificate-card';
   import { fillFootprintCard } from '../../../scripts/app/footprint-card';
   import { fillImpactMetric } from '../../../scripts/app/impact-metrics';
   import { loadView } from '../../../scripts/app/load-view';
@@ -72,12 +84,25 @@ import ImpactMetrics from './ImpactMetrics.astro';
       void loadView<Dashboard>(this, '/api/dashboard', (dashboard) => this.render(dashboard));
     }
 
-    private render({ footprint, metrics, projects, supportedProjects }: Dashboard): void {
+    private render({
+      footprint,
+      metrics,
+      certificates,
+      projects,
+      supportedProjects,
+    }: Dashboard): void {
       fillFootprintCard(requireElement(this, '[data-footprint-card]'), footprint);
 
       const knownMetrics = metrics.flatMap((metric) => formatMetric(metric) ?? []);
       renderList(requireElement(this, '[data-impact-metrics]'), knownMetrics, fillImpactMetric);
       requireElement(this, '[data-metrics-empty]').hidden = knownMetrics.length > 0;
+
+      requireElement(this, '[data-certificates]').hidden = certificates.length === 0;
+      renderList(
+        requireElement(this, '[data-certificate-list]'),
+        certificates,
+        fillCertificateCard,
+      );
 
       const supported = requireElement(this, '[data-supported-projects]');
       supported.hidden = supportedProjects.length === 0;

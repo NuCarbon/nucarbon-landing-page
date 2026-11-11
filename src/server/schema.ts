@@ -1,8 +1,16 @@
 // Firestore document shapes and their validation. Validate on both writes and reads:
 // a TypeScript cast alone cannot validate what is stored in Firestore.
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
-import { Biome, MetricType, ProjectStatus, ReactionType } from '../types/app.ts';
-import type { Author, CommunityPost, Footprint, ImpactMetric, Project, UUID } from '../types/app';
+import { Biome, ProjectStatus, ReactionType } from '../types/app.ts';
+import type {
+  Author,
+  Certificate,
+  CertificateStatus,
+  CommunityPost,
+  Footprint,
+  Project,
+  UUID,
+} from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
 export interface ProjectDocument extends Omit<Project, 'id' | 'location'> {
@@ -14,6 +22,16 @@ export interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'cre
   createdAt: Timestamp;
 }
 export type AuthorDocument = Omit<Author, 'id'>;
+export interface CertificateDocument extends Omit<Certificate, 'id' | 'issuedAt' | 'validUntil'> {
+  orderId: UUID;
+  /** Null is reserved for certificates bought before signing in (not offered yet). */
+  ownerUid: string | null;
+  totalCents: number;
+  issuedAt: Timestamp;
+  validUntil: Timestamp;
+}
+
+const CERTIFICATE_STATUSES: readonly CertificateStatus[] = ['valid', 'revoked'];
 
 type Fields = Record<string, unknown>;
 
@@ -135,10 +153,31 @@ function validatePost(data: Fields, path: string) {
   }
 }
 
+function validateCertificate(data: Fields, path: string) {
+  ensure(isUuid(data.orderId), path, 'orderId');
+  ensure(data.ownerUid === null || isText(data.ownerUid), path, 'ownerUid');
+  ensure(isUuid(data.projectId), path, 'projectId');
+  ensure(isSlug(data.projectSlug), path, 'projectSlug');
+  for (const key of ['holderName', 'projectName', 'municipality', 'state']) {
+    ensure(isText(data[key]), path, key);
+  }
+  ensure(isCount(data.trees), path, 'trees');
+  ensure(isNonNegative(data.quantityTonnes), path, 'quantityTonnes');
+  ensure(isCount(data.totalCents), path, 'totalCents');
+  ensure(CERTIFICATE_STATUSES.includes(data.status as CertificateStatus), path, 'status');
+  ensure(data.issuedAt instanceof Timestamp, path, 'issuedAt');
+  ensure(
+    data.validUntil instanceof Timestamp && data.validUntil.toMillis() > data.issuedAt.toMillis(),
+    path,
+    'validUntil must follow issuedAt',
+  );
+}
+
 const validators: Record<string, (data: Fields, path: string) => void> = {
   authors: validateAuthor,
   projects: validateProject,
   posts: validatePost,
+  certificates: validateCertificate,
 };
 
 /** Throws a descriptive error unless `value` is a valid document for the root-collection `path`. */
@@ -204,12 +243,22 @@ export function footprintToJSON(value: unknown): Footprint | null {
     : null;
 }
 
-/** `users/{uid}.impactMetrics`, keeping only known types with finite, non-negative values. */
-export function metricsToJSON(value: unknown): ImpactMetric[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((metric) =>
-    isRecord(metric) && isEnumValue(metric.type, MetricType) && isNonNegative(metric.value)
-      ? [{ type: metric.type, value: metric.value }]
-      : [],
-  );
+/** The public fields of a certificate: no owner, order or amount paid. */
+export function certificateToJSON(id: string, data: unknown): Certificate {
+  validateDocument(`certificates/${id}`, data);
+  const certificate = data as CertificateDocument;
+  return {
+    id: id as UUID,
+    holderName: certificate.holderName,
+    projectId: certificate.projectId,
+    projectSlug: certificate.projectSlug,
+    projectName: certificate.projectName,
+    municipality: certificate.municipality,
+    state: certificate.state,
+    trees: certificate.trees,
+    quantityTonnes: certificate.quantityTonnes,
+    status: certificate.status,
+    issuedAt: certificate.issuedAt.toMillis(),
+    validUntil: certificate.validUntil.toMillis(),
+  };
 }

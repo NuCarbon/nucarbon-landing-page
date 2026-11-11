@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { GeoPoint, Timestamp } from 'firebase-admin/firestore';
 import {
+  certificateToJSON,
   footprintToJSON,
   isEnumValue,
-  metricsToJSON,
   postToJSON,
   projectToJSON,
   validateDocument,
@@ -15,6 +15,7 @@ import {
   formatPercent,
   formatReactions,
   formatFootprint,
+  formatTrees,
 } from '../src/lib/format.ts';
 
 const projectId = 'a834e161-c18c-48f6-bc36-091a7c359231';
@@ -116,7 +117,7 @@ test('enum codes accept only numeric members', () => {
   assert.equal(isEnumValue(99, MetricType), false);
 });
 
-test('user footprint and metrics drop malformed values', () => {
+test('user footprint drops malformed values', () => {
   const updatedAt = Timestamp.fromMillis(1791547200000);
   assert.deepEqual(footprintToJSON({ annualEmissionsTonnes: 4.8, updatedAt }), {
     annualEmissionsTonnes: 4.8,
@@ -128,27 +129,61 @@ test('user footprint and metrics drop malformed values', () => {
     { annualEmissionsTonnes: 4.8, updatedAt: 1791547200000 },
   ])
     assert.equal(footprintToJSON(value), null);
-  assert.deepEqual(
-    metricsToJSON([
-      { type: MetricType.TreesSupported, value: 32 },
-      { type: 'CarbonOffset', value: 1 },
-      { type: MetricType.CarbonOffset, value: -1 },
-      { type: MetricType.CarbonOffset, value: Infinity },
-      { type: 99, value: 1 },
-      null,
-      { type: MetricType.CarbonOffset, value: 1.2, note: 'private' },
-    ]),
-    [
-      { type: MetricType.TreesSupported, value: 32 },
-      { type: MetricType.CarbonOffset, value: 1.2 },
-    ],
-  );
-  assert.deepEqual(metricsToJSON('none'), []);
 });
 
 test('units and labels remain presentation concerns', () => {
   assert.equal(formatFootprint(4.8), '4,8 tCO₂e / ano');
   assert.equal(formatPercent(0.65), '65%');
   assert.equal(formatMetric({ type: MetricType.CarbonOffset, value: 1.2 }).value, '1,2 tCO₂e');
+  assert.equal(formatMetric({ type: MetricType.ProjectsSupported, value: 1 }).value, '1 projeto');
+  assert.equal(
+    formatMetric({ type: MetricType.FootprintCompensated, value: 1.25 }).value,
+    '125% compensado',
+  );
+  assert.equal(formatMetric({ type: 99, value: 1 }), null);
+  assert.equal(formatTrees(1), '1 árvore');
+  assert.equal(formatTrees(1200), '1.200 árvores');
   assert.equal(formatReactions([{ type: ReactionType.Heart, count: 2 }]), '❤️ 2');
+});
+
+test('certificates expose only public fields and reject malformed documents', () => {
+  const certificateId = '9b2f8f4e-6a39-4c55-9a43-3c8d8a1f0e21';
+  const issuedAt = Timestamp.fromMillis(1793977200000);
+  const certificate = {
+    orderId: 'c3b0a7a2-1d7e-4a51-8f43-0a6e9d2b7c11',
+    ownerUid: 'firebase-uid',
+    holderName: 'Maria Silva',
+    projectId,
+    projectSlug: 'projeto-de-teste',
+    projectName: 'Projeto de Teste',
+    municipality: 'Teodoro Sampaio',
+    state: 'SP',
+    trees: 33,
+    quantityTonnes: 4.8,
+    totalCents: 36000,
+    status: 'valid',
+    issuedAt,
+    validUntil: Timestamp.fromMillis(issuedAt.toMillis() + 365 * 24 * 60 * 60 * 1000),
+  };
+  const json = certificateToJSON(certificateId, certificate);
+  assert.equal(json.issuedAt, issuedAt.toMillis());
+  for (const field of ['ownerUid', 'orderId', 'totalCents']) assert.equal(field in json, false);
+  assert.doesNotThrow(() =>
+    validateDocument(`certificates/${certificateId}`, { ...certificate, ownerUid: null }),
+  );
+
+  for (const invalid of [
+    { status: 'active' },
+    { trees: 1.5 },
+    { ownerUid: '' },
+    { projectSlug: 'Projeto' },
+    { holderName: ' ' },
+    { issuedAt: 1793977200000 },
+    { validUntil: issuedAt },
+  ])
+    assert.throws(
+      () => certificateToJSON(certificateId, { ...certificate, ...invalid }),
+      /Invalid document certificates\//,
+      JSON.stringify(invalid),
+    );
 });
