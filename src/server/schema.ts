@@ -13,11 +13,11 @@ import type {
 } from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
-export interface ProjectDocument extends Omit<Project, 'id' | 'location'> {
+interface ProjectDocument extends Omit<Project, 'id' | 'location'> {
   location: GeoPoint;
   createdAt: Timestamp;
 }
-export interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
+interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
   authorId: UUID;
   createdAt: Timestamp;
 }
@@ -68,19 +68,17 @@ function fields(value: unknown, path: string, field: string): Fields {
   return value;
 }
 
-function ensureList(
-  value: unknown,
-  path: string,
-  field: string,
-  isValidItem: (item: Fields) => boolean,
-) {
-  ensure(Array.isArray(value), path, field);
-  for (const item of value) ensure(isValidItem(fields(item, path, field)), path, field);
-}
-
 function validateAuthor(data: Fields, path: string) {
   ensure(isText(data.displayName), path, 'displayName');
 }
+
+const PROJECT_LISTS: Record<string, (item: Fields) => boolean> = {
+  gallery: (item) => isSafeUrl(item.url) && isText(item.alt),
+  species: (item) => isText(item.name) && isText(item.scientificName),
+  impacts: (item) => isText(item.title) && isText(item.description),
+  timeline: (item) => isText(item.label) && isText(item.description),
+  documents: (item) => isText(item.title) && isSafeUrl(item.url),
+};
 
 function validateProject(data: Fields, path: string) {
   ensure(isText(data.name), path, 'name');
@@ -107,31 +105,11 @@ function validateProject(data: Fields, path: string) {
   for (const key of ['treesPlanted', 'carbonTonnes', 'participants']) {
     ensure(isNonNegative(data[key]), path, key);
   }
-  ensureList(data.gallery, path, 'gallery', (item) => isSafeUrl(item.url) && isText(item.alt));
-  ensureList(
-    data.species,
-    path,
-    'species',
-    (item) => isText(item.name) && isText(item.scientificName),
-  );
-  ensureList(
-    data.impacts,
-    path,
-    'impacts',
-    (item) => isText(item.title) && isText(item.description),
-  );
-  ensureList(
-    data.timeline,
-    path,
-    'timeline',
-    (item) => isText(item.label) && isText(item.description),
-  );
-  ensureList(
-    data.documents,
-    path,
-    'documents',
-    (item) => isText(item.title) && isSafeUrl(item.url),
-  );
+  for (const [key, isValidItem] of Object.entries(PROJECT_LISTS)) {
+    const list = data[key];
+    ensure(Array.isArray(list), path, key);
+    for (const item of list) ensure(isValidItem(fields(item, path, key)), path, key);
+  }
 }
 
 function validatePost(data: Fields, path: string) {

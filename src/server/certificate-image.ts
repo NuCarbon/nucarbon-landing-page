@@ -13,6 +13,7 @@ import {
   co2e,
   column,
   FONT_FAMILY,
+  image,
   renderTreeSvg,
   row,
   SHARE_IMAGE_PALETTE as palette,
@@ -28,7 +29,7 @@ const RASTER_WIDTH = 2480;
 /** A4 landscape in PDF points. */
 const PAGE_SIZE: [number, number] = [841.89, 595.28];
 
-export interface CertificateView {
+interface CertificateView {
   number: string;
   holderName: string;
   projectName: string;
@@ -75,11 +76,6 @@ function qrDataUrl(url: string): string {
   });
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 }
-
-const image = (src: string, size: number): ShareImageElement => ({
-  type: 'img',
-  props: { src, width: size, height: size, style: {} },
-});
 
 const label = (value: string) =>
   text(

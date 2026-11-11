@@ -10,13 +10,12 @@ interface Props {
   class?: string;
 }
 
-const { name, size = 'md', tone = 'neutral', class: className, ...attributes } = Astro.props;
+const { name, size = 'md', tone = 'neutral', class: className } = Astro.props;
 ---
 
 <span
   class:list={['icon-tile', `icon-tile--${size}`, `icon-tile--${tone}`, className]}
   aria-hidden="true"
-  {...attributes}
 >
   <CalculatorIcon name={name} />
 </span>

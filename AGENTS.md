@@ -68,23 +68,25 @@ script 404s) until it is restarted.
   The Stripe SDK pins its API version: read its types before using a parameter (e.g. `ui_mode`
   is `'embedded_page'` and the method list is `allowed_payment_method_types`).
 - `share-image.ts` (pure: `shareImageView` → satori tree → SVG/PNG; flexbox only, no "₂" glyph in
-  Kollektif; exports the `row`/`column`/`text`/`co2e` primitives, `renderTreeSvg` and `svgToPng`)
-  and `share-image-assets.ts` (Vite-only `?inline` fonts, logo and resvg wasm; tests read the
-  files with fs, see `tests/image-helpers.mjs`).
+  Kollektif; exports the `row`/`column`/`text`/`image`/`co2e` primitives, `renderTreeSvg` and
+  `svgToPng`) and `share-image-assets.ts` (Vite-only `?inline` fonts, logo and resvg wasm; tests
+  read the files with fs, see `tests/image-helpers.mjs`).
 - `certificate-image.ts`: `certificateView` → satori tree (A4 landscape, QR code from `uqr`) →
   PNG → one-page PDF (`pdf-lib`). Same constraints and assets as the share images.
 
 ### Browser building blocks (`src/scripts`)
 
-- `auth.ts`: `authReady`, `currentUser()`, `onUserChange`, `signInWithGoogle`,
-  `signInAndSyncDraft`, `signOutUser`, `loginUrl(returnTo)`, `requireSignedIn`.
+- `auth.ts`: `currentUser()`, `onUserChange`, `signInAndSyncDraft` (a failed draft save does not
+  fail the sign-in), `signOutUser`, `loginUrl(returnTo)`, `requireSignedIn`.
 - `api.ts`: `authorizedFetch` (fresh ID token per call, one retry on 401), `getJson`, `postJson`,
-  `ApiError { status }`. Do not hand-roll `fetch` with tokens.
+  `ApiError { status, code }` (`code` is the server's `error` text). Do not hand-roll `fetch`
+  with tokens.
 - `checkout/checkout-page.ts` (mounts Embedded Checkout, then follows `/checkout?pedido=<id>`
   after Stripe's redirect) and `checkout/stripe.ts` (`loadStripeClient`; Stripe.js always comes
   from js.stripe.com, never bundled).
-- `dom.ts` (`setText`, `requireElement`, `cloneTemplate`), `user-display.ts` (`renderUser`,
-  `renderGuest`), `checkout/storage.ts` (validated reads of the checkout keys).
+- `dom.ts` (`setText`, `requireElement`, `cloneTemplate`, `wireModal` for every `<dialog>`),
+  `user-display.ts` (`renderUser`, `renderGuest`), `checkout/storage.ts` (validated reads of the
+  checkout keys).
 - Dynamic lists render from a `<template>` holding the real Astro component, filled by a script
   (e.g. `ProjectCard.astro` + `scripts/projects/project-card.ts` `fillProjectCard`). Keep SSR and
   client-rendered cards on the same component.

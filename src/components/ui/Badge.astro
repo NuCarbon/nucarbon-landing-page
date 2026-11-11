@@ -2,13 +2,12 @@
 // Small monospace label, e.g. "Em breve" or a biome name.
 interface Props {
   tone?: 'neutral' | 'primary';
-  class?: string;
 }
 
-const { tone = 'neutral', class: className } = Astro.props;
+const { tone = 'neutral' } = Astro.props;
 ---
 
-<span class:list={['badge', `badge--${tone}`, className]}>
+<span class:list={['badge', `badge--${tone}`]}>
   <slot />
 </span>
 

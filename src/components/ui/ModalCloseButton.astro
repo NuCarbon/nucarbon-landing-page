@@ -2,14 +2,9 @@
 // Round "X" button pinned to the top-right corner of a modal <dialog>. The dialog's script
 // closes it on click through `[data-modal-close]`. The dialog needs no positioning of its own:
 // a modal <dialog> is already a containing block for absolutely positioned children.
-interface Props {
-  class?: string;
-}
-
-const { class: className } = Astro.props;
 ---
 
-<button type="button" class:list={['modal-close', className]} data-modal-close aria-label="Fechar">
+<button type="button" class="modal-close" data-modal-close aria-label="Fechar">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
     <path
       d="M6 6l12 12M18 6L6 18"

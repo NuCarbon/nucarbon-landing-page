@@ -39,9 +39,8 @@ const { total, trees, subject = 'own' } = Astro.props;
     color: var(--color-primary-dark);
 
     @include mx.down(sm) {
-      column-gap: var(--spacing-sm);
-      row-gap: var(--spacing-sm);
-      padding: var(--spacing-md) var(--spacing-md);
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md);
     }
   }
 

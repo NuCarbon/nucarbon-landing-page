@@ -7,8 +7,8 @@ import type { Stripe } from './stripe.ts';
 /** Checkout Session events carry no line items, so they stay far below this. */
 const MAX_EVENT_BYTES = 256 * 1024;
 
-export type EventVerifier = (payload: string, signature: string) => Promise<Stripe.Event>;
-export type SessionApplier = (
+type EventVerifier = (payload: string, signature: string) => Promise<Stripe.Event>;
+type SessionApplier = (
   session: Stripe.Checkout.Session,
   options: { paymentFailed: boolean },
 ) => Promise<unknown>;

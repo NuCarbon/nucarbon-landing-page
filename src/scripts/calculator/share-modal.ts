@@ -15,9 +15,9 @@ import {
   type ShareNetwork,
 } from '../../lib/share-links';
 import { track } from '../analytics';
-import { requireElement } from '../dom';
+import { requireElement, wireModal } from '../dom';
 
-export interface ShareTarget {
+interface ShareTarget {
   /** Share code from `encodeShareCode`. */
   code: string;
   /** Total footprint in tCO₂e per year. */
@@ -41,7 +41,6 @@ const PREPARING_LABEL = 'Preparando imagem…';
 
 let initialized = false;
 let session: Session | undefined;
-let previousFocus: HTMLElement | null = null;
 let closeCallbacks: (() => void)[] = [];
 let prefetch: AbortController | undefined;
 /** The last prefetched story file, reused when the same result is shared again. */
@@ -86,7 +85,6 @@ export function openShareModal(target: ShareTarget): void {
   }
 
   session = next;
-  previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   render(dialog, next);
   prepareInstagram(dialog, next);
   dialog.showModal();
@@ -119,24 +117,18 @@ export function initializeShareModal(): void {
     prefetch = undefined;
     session = undefined;
     clearFeedback(dialog);
-    previousFocus?.focus();
-    previousFocus = null;
     const callbacks = closeCallbacks;
     closeCallbacks = [];
     for (const callback of callbacks) callback();
   });
+  wireModal(dialog);
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog && isOutside(dialog, event)) {
-      dialog.close();
-      return;
-    }
     const trigger =
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-share-method]')
         : null;
     if (trigger && session) handleMethod(trigger.dataset.shareMethod as ShareMethod, session);
   });
-  requireElement(dialog, '[data-modal-close]').addEventListener('click', () => dialog.close());
 }
 
 function createSession({ code, total }: ShareTarget): Session {
@@ -329,13 +321,4 @@ function showFeedback(message: string): void {
 function clearFeedback(dialog: HTMLDialogElement): void {
   window.clearTimeout(feedbackTimer);
   requireElement(dialog, '[data-share-modal-feedback]').textContent = '';
-}
-
-/**
- * Backdrop clicks also target the dialog element, but so do clicks on its own padding and on
- * the gaps between its children; only a point outside its box is the backdrop.
- */
-function isOutside(dialog: HTMLDialogElement, { clientX, clientY }: MouseEvent): boolean {
-  const box = dialog.getBoundingClientRect();
-  return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom;
 }

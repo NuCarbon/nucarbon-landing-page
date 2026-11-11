@@ -1,6 +1,6 @@
 import { initialAnswers, type CalculatorAnswers, type StepId } from './answers.ts';
 
-export interface CalculatorState {
+interface CalculatorState {
   answers: CalculatorAnswers;
 }
 

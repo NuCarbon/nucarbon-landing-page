@@ -14,7 +14,7 @@ export interface FaqItem {
   answer: string;
 }
 
-export interface WebApplicationInput {
+interface WebApplicationInput {
   /** Absolute URL of the application page. */
   url: string;
   name: string;

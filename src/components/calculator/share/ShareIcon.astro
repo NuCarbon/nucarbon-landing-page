@@ -5,15 +5,14 @@ export type { ShareIconName };
 
 interface Props {
   name: ShareIconName;
-  class?: string;
 }
 
-const { name, class: className } = Astro.props;
+const { name } = Astro.props;
 const icon = shareIcons[name];
 ---
 
 <svg
-  class:list={['share-icon', className]}
+  class="share-icon"
   viewBox={icon.viewBox}
   fill="currentColor"
   aria-hidden="true"

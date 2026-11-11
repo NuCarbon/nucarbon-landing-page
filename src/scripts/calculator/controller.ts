@@ -11,7 +11,8 @@ import { createCalculatorFlow } from '../../lib/calculator/flow';
 import { encodeShareCode } from '../../lib/calculator/share';
 import { safeReturnTo } from '../../lib/urls';
 import { track } from '../analytics';
-import { currentUser } from '../auth';
+import { currentUser, onUserChange } from '../auth';
+import { requireElement, setText } from '../dom';
 import { openLoginModal } from '../login-modal';
 import { loadSavedAnswers, readDraft, savePendingDraft, writeDraft } from './draft';
 import { renderResults } from './results';
@@ -20,16 +21,16 @@ import { isShareModalOpen, onShareModalClose, openShareModal } from './share-mod
 const STEP_IDS = Object.keys(SUPPORTED_ANSWERS) as StepId[];
 
 export function initializeCalculator(root: HTMLElement): void {
-  const flowView = root.querySelector<HTMLElement>('[data-calculator-flow]')!;
-  const form = flowView.querySelector<HTMLFormElement>('[data-calculator-form]')!;
+  const flowView = requireElement(root, '[data-calculator-flow]');
+  const form = requireElement<HTMLFormElement>(flowView, '[data-calculator-form]');
   const panels = [...form.querySelectorAll<HTMLElement>('[data-step]')];
-  const distance = form.querySelector<HTMLInputElement>('input[name="distance"]')!;
-  const progress = flowView.querySelector<HTMLElement>('[data-progress]')!;
+  const distance = requireElement<HTMLInputElement>(form, 'input[name="distance"]');
+  const progress = requireElement(flowView, '[data-progress]');
   const dots = [...flowView.querySelectorAll<HTMLElement>('[data-dot]')];
-  const backButton = flowView.querySelector<HTMLButtonElement>('[data-back]')!;
-  const continueButton = flowView.querySelector<HTMLButtonElement>('[data-continue]')!;
-  const resultsView = root.querySelector<HTMLElement>('[data-result]')!;
-  const saveError = resultsView.querySelector<HTMLElement>('[data-save-error]')!;
+  const backButton = requireElement<HTMLButtonElement>(flowView, '[data-back]');
+  const continueButton = requireElement<HTMLButtonElement>(flowView, '[data-continue]');
+  const resultsView = requireElement(root, '[data-result]');
+  const saveError = requireElement(resultsView, '[data-save-error]');
   const params = new URLSearchParams(location.search);
   const returnTo = safeReturnTo(params.get('returnTo'), '');
   const fromProject = returnTo.startsWith('/projetos/');
@@ -48,8 +49,15 @@ export function initializeCalculator(root: HTMLElement): void {
   distance.addEventListener('input', () => flow.setAnswer('distance', Number(distance.value)));
   continueButton.addEventListener('click', advance);
   backButton.addEventListener('click', goBack);
-  resultsView.querySelector('[data-recalculate]')!.addEventListener('click', restart);
-  resultsView.querySelector('[data-save-retry]')!.addEventListener('click', () => void syncDraft());
+  requireElement(resultsView, '[data-recalculate]').addEventListener('click', restart);
+  requireElement(resultsView, '[data-save-retry]').addEventListener(
+    'click',
+    () => void syncDraft(),
+  );
+  // Signing in through the login modal saves the draft too; this shows the retry if that failed.
+  onUserChange((user) => {
+    if (user && !resultsView.hidden) void syncDraft();
+  });
   resultsView.querySelectorAll('[data-share]').forEach((button) => {
     button.addEventListener('click', shareResult);
   });
@@ -105,8 +113,8 @@ export function initializeCalculator(root: HTMLElement): void {
       dot.classList.toggle('calculator__dot--complete', dotIndex < index);
       dot.classList.toggle('calculator__dot--active', dotIndex === index);
     });
-    flowView.querySelector('[data-current-step]')!.textContent = String(index + 1);
-    flowView.querySelector('[data-step-name]')!.textContent = step.dataset.stepLabel ?? '';
+    setText(flowView, '[data-current-step]', String(index + 1));
+    setText(flowView, '[data-step-name]', step.dataset.stepLabel ?? '');
     progress.setAttribute('aria-valuenow', String(index + 1));
     progress.setAttribute('aria-valuetext', `Etapa ${index + 1}: ${step.dataset.stepLabel}`);
     progress.style.setProperty('--progress', `${((index + 1) / panels.length) * 100}%`);
@@ -155,14 +163,14 @@ export function initializeCalculator(root: HTMLElement): void {
    */
   function applyReturnTo(): void {
     if (!fromProject) return;
-    const link = resultsView.querySelector<HTMLAnchorElement>('[data-projects-link]')!;
+    const link = requireElement<HTMLAnchorElement>(resultsView, '[data-projects-link]');
     link.href = returnTo;
     link.textContent = 'Voltar ao projeto';
     link.hidden = false;
     const primaryShare = resultsView.querySelector<HTMLElement>('[data-share-primary]');
     if (!primaryShare) return;
     primaryShare.hidden = true;
-    resultsView.querySelector<HTMLElement>('[data-share-secondary]')!.hidden = false;
+    requireElement(resultsView, '[data-share-secondary]').hidden = false;
   }
 
   function shareResult(): void {
@@ -185,7 +193,7 @@ export function initializeCalculator(root: HTMLElement): void {
     try {
       const saved = await loadSavedAnswers();
       // Leave the visitor alone if they started answering in the meantime.
-      if (!saved || readDraft() || flow.index > 0 || !resultsView.hidden) return;
+      if (!saved || readDraft() || started || flow.index > 0 || !resultsView.hidden) return;
       restoreAnswers(saved);
       showResults();
       track('calculator_result_restored', { source: 'account' });
@@ -214,8 +222,8 @@ export function initializeCalculator(root: HTMLElement): void {
     }
     track('login_prompt_shown', { context: 'calculator_result' });
     // Dialogs never stack: if the visitor opened the share modal meanwhile, ask after it closes.
-    if (isShareModalOpen()) onShareModalClose(() => void openLoginModal());
-    else await openLoginModal();
+    if (isShareModalOpen()) onShareModalClose(openLoginModal);
+    else openLoginModal();
   }
 
   /** Saves the draft for a signed-in visitor; a failure shows a retry next to the result. */

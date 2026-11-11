@@ -96,8 +96,6 @@ export interface CommunityResponse {
   posts: CommunityPost[];
 }
 
-export type DashboardResponse = Dashboard;
-
 export interface CalculatorResultResponse {
   result: { answers: CalculatorAnswers; footprint: Footprint } | null;
 }
@@ -163,8 +161,4 @@ export interface Certificate {
   status: CertificateStatus;
   issuedAt: number; // Unix milliseconds.
   validUntil: number;
-}
-
-export interface ApiErrorBody {
-  error: string;
 }

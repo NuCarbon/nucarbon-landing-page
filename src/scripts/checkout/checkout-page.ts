@@ -11,7 +11,7 @@ import type {
   OrderResponse,
 } from '../../types/app';
 import { ApiError, getJson, postJson } from '../api';
-import { currentUser, loginUrl } from '../auth';
+import { currentUser } from '../auth';
 import { requireElement, setText } from '../dom';
 import {
   clearCheckoutState,
@@ -50,18 +50,16 @@ function errorMessage(cause: unknown, fallback: string): string {
     case 410:
       return messages.expired;
     case 400:
-      if (cause.message === 'Saved footprint required') return messages.footprint;
-      return cause.message === 'Amount below minimum' ? messages.minimum : fallback;
+      if (cause.code === 'Saved footprint required') return messages.footprint;
+      return cause.code === 'Amount below minimum' ? messages.minimum : fallback;
     default:
       return fallback;
   }
 }
 
 export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
-  if (!(await currentUser())) {
-    location.replace(loginUrl(`${location.pathname}${location.search}`));
-    return;
-  }
+  // AppLayout already sends signed-out visitors to /entrar.
+  if (!(await currentUser())) return;
 
   const status = requireElement(root, '[data-checkout-status]');
   const error = requireElement(root, '[data-checkout-error]');
@@ -142,9 +140,9 @@ export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
         if (renderOutcome(order)) return;
         if (order.status === 'pending') showStatus('Confirmando seu pagamento…');
       } catch (cause) {
-        // A 404 will not resolve itself; anything else is retried.
-        if (cause instanceof ApiError && cause.status === 404) {
-          showError(messages.notFound);
+        // A 404 or a 401 (already retried with a fresh token) will not resolve itself.
+        if (cause instanceof ApiError && (cause.status === 404 || cause.status === 401)) {
+          showError(errorMessage(cause, messages.notFound));
           return;
         }
       }

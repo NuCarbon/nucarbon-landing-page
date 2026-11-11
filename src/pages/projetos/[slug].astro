@@ -17,7 +17,8 @@ let project: Project | null = null;
 let unavailable = false;
 try {
   project = await readProjectBySlug(Astro.params.slug ?? '');
-} catch {
+} catch (error) {
+  console.error('Project lookup failed', error);
   unavailable = true;
 }
 Astro.response.status = project ? 200 : unavailable ? 503 : 404;

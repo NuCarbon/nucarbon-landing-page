@@ -10,7 +10,7 @@ export default route(
     POST: createStripeWebhookHandler(
       (payload, signature) =>
         stripe().webhooks.constructEventAsync(payload, signature, stripeWebhookSecret()),
-      (session, options) => applySessionUpdate(session, options),
+      applySessionUpdate,
     ),
   },
   { auth: false, errorMessage: 'Unable to process Stripe event' },

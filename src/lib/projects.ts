@@ -22,8 +22,6 @@ export function projectCardView(project: Project) {
   };
 }
 
-export type ProjectCardView = ReturnType<typeof projectCardView>;
-
 /**
  * Public project pages are rendered from Firestore on request. Netlify's CDN may reuse a
  * render for five minutes (and serve it stale while refreshing); browsers always revalidate.

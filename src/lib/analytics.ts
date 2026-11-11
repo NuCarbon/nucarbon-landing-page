@@ -33,7 +33,7 @@ export interface AnalyticsEvents {
 export type AnalyticsEventName = keyof AnalyticsEvents;
 
 /** Distributes over `K`: `[name, params]` pairs that a caller can spread into `track`. */
-export type AnalyticsEvent<K extends AnalyticsEventName = AnalyticsEventName> = {
+type AnalyticsEvent<K extends AnalyticsEventName = AnalyticsEventName> = {
   [Name in K]: [Name, AnalyticsEvents[Name]];
 }[K];
 
@@ -56,7 +56,7 @@ export const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
  */
 export const LOAD_BEFORE_CONSENT: boolean = true;
 
-export interface ConsentRecord {
+interface ConsentRecord {
   choice: ConsentChoice;
   version: number;
   /** Epoch milliseconds of the choice. */
@@ -161,7 +161,7 @@ export function analyticsPageUrl(href: string): string {
   }
 }
 
-export interface CalculatorLinkContext {
+interface CalculatorLinkContext {
   /** Pathname (query and hash are ignored) of the clicked same-origin link. */
   linkPath: string;
   /** Pathname of the current page. */

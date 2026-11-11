@@ -15,7 +15,7 @@ const configuredAuth: Promise<Auth | null> = firebase.then(
 
 // Firebase restores the persisted session asynchronously. Never read
 // auth.currentUser before this first state notification has fired.
-export const authReady: Promise<User | null> = configuredAuth.then((auth) => {
+const authReady: Promise<User | null> = configuredAuth.then((auth) => {
   if (!auth) return null;
 
   return new Promise<User | null>((resolve) => {
@@ -62,7 +62,7 @@ const signInMessages: Record<string, string> = {
   'auth/network-request-failed': 'Sem conexão. Verifique sua internet e tente novamente.',
 };
 
-export async function signInWithGoogle(): Promise<User> {
+async function signInWithGoogle(): Promise<User> {
   // Rejects with "A autenticação ainda não foi configurada." when Firebase is not configured.
   const { auth, googleProvider } = await firebase;
   try {
@@ -74,12 +74,14 @@ export async function signInWithGoogle(): Promise<User> {
   }
 }
 
-/** Signs in when needed, then saves any calculator answers made while signed out. */
+/** Signs in when needed, then tries to save any calculator answers made while signed out. */
 export async function signInAndSyncDraft(): Promise<User> {
   const user = (await currentUser()) ?? (await signInWithGoogle());
   // Loaded on demand so pages that only show the account menu skip the calculator code.
   const { savePendingDraft } = await import('./calculator/draft');
-  await savePendingDraft(user);
+  // A failed save must not block sign-in: the draft stays pending, and the calculator and the
+  // contribution panel retry it.
+  await savePendingDraft(user).catch((cause: unknown) => console.error(cause));
   return user;
 }
 

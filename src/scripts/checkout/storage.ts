@@ -5,9 +5,9 @@ const INTENT_KEY = 'nucarbon:checkout-intent';
 const ORDER_KEY = 'nucarbon:checkout-order';
 
 /** A selection older than this must be made again on the project page. */
-export const INTENT_TTL_MS = 30 * 60 * 1000;
+const INTENT_TTL_MS = 30 * 60 * 1000;
 
-export interface CheckoutIntent extends CheckoutRequest {
+interface CheckoutIntent extends CheckoutRequest {
   createdAt: number; // Unix milliseconds.
 }
 

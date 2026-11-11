@@ -13,7 +13,7 @@ import {
   type StepId,
 } from './answers.ts';
 
-export const SHARE_IMAGE_FORMATS = ['og', 'story'] as const;
+const SHARE_IMAGE_FORMATS = ['og', 'story'] as const;
 export type ShareImageFormat = (typeof SHARE_IMAGE_FORMATS)[number];
 
 /** Pixel sizes: link previews (1.91:1) and Instagram Stories (9:16). */

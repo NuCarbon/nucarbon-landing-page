@@ -1,4 +1,5 @@
 ---
+import type { ComponentProps } from 'astro/types';
 import '../styles/global.scss';
 import '../styles/app.scss';
 import SiteHead from '../components/layout/SiteHead.astro';
@@ -6,44 +7,22 @@ import ConsentBanner from '../components/layout/ConsentBanner.astro';
 import AppHeader from '../components/app/AppHeader.astro';
 import AppNavigation from '../components/app/AppNavigation.astro';
 
-interface Props {
-  title: string;
+type Props = ComponentProps<typeof SiteHead> & {
   active?: 'dashboard' | 'projects' | 'community';
   /**
    * `signed-in` sends signed-out visitors to /entrar. `public` pages (the project pages) are
    * open to everyone: guests get "Entrar" and sign-in links in place of their account.
    */
   access?: 'signed-in' | 'public';
-  description?: string;
-  canonical?: string;
-  image?: string;
-  imageAlt?: string;
-  noindex?: boolean;
-}
+};
 
-const {
-  title,
-  active = 'dashboard',
-  access = 'signed-in',
-  description,
-  canonical,
-  image,
-  imageAlt,
-  noindex = true,
-} = Astro.props;
+const { active = 'dashboard', access = 'signed-in', noindex = true, ...head } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <SiteHead
-      title={title}
-      description={description}
-      canonical={canonical}
-      image={image}
-      imageAlt={imageAlt}
-      noindex={noindex}
-    />
+    <SiteHead {...head} noindex={noindex} />
   </head>
   <body>
     <a class="skip-link" href="#conteudo">

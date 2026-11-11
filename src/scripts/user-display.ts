@@ -2,7 +2,7 @@
 // and toggles [data-auth-loading], [data-auth-user] and [data-auth-guest].
 import type { User } from 'firebase/auth';
 
-export const firstName = (user: User) => user.displayName?.trim().split(/\s+/)[0] || 'você';
+const firstName = (user: User) => user.displayName?.trim().split(/\s+/)[0] || 'você';
 
 function toggle(root: ParentNode, state: 'user' | 'guest'): void {
   root.querySelectorAll<HTMLElement>('[data-auth-loading]').forEach((element) => {

@@ -3,18 +3,16 @@ interface Props {
   title: string;
   subtitle?: string;
   align?: 'center' | 'start';
-  level?: 2 | 3;
   id?: string;
 }
 
-const { title, subtitle, align = 'center', level = 2, id } = Astro.props;
-const Heading = level === 3 ? 'h3' : 'h2';
+const { title, subtitle, align = 'center', id } = Astro.props;
 ---
 
 <div class:list={['section-header', `section-header--${align}`]}>
-  <Heading id={id} class="section-header__title">
+  <h2 id={id} class="section-header__title">
     {title}
-  </Heading>
+  </h2>
   {subtitle && <p class="section-header__subtitle">{subtitle}</p>}
 </div>
 

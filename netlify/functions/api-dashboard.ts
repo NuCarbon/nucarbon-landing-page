@@ -7,7 +7,7 @@ import {
   readUser,
   readUserCertificates,
 } from '../../src/server/repository';
-import { MetricType, type DashboardResponse, type ImpactMetric } from '../../src/types/app';
+import { MetricType, type Dashboard, type ImpactMetric } from '../../src/types/app';
 
 /** Published projects suggested next to the ones the user already supports. */
 const DISCOVER_COUNT = 2;
@@ -47,7 +47,7 @@ export default route(
         certificates,
         projects,
         supportedProjects,
-      } satisfies DashboardResponse);
+      } satisfies Dashboard);
     },
   },
   { auth: true, errorMessage: 'Unable to load dashboard' },

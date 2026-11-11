@@ -3,11 +3,14 @@ import { currentUser } from './auth';
 
 export class ApiError extends Error {
   readonly status: number;
+  /** The server's untranslated `error` text (e.g. "Amount below minimum"), when it sent one. */
+  readonly code: string;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code = '') {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -33,12 +36,15 @@ export async function authorizedFetch(path: string, init: RequestInit = {}): Pro
 
 async function readJson<T>(response: Response): Promise<T> {
   if (response.ok) return response.json() as Promise<T>;
+  const body: unknown = await response.json().catch(() => null);
+  const code = (body as { error?: unknown } | null)?.error;
 
   // A rejected request does not clear Firebase's persisted session, so a 401
   // is reported to the caller instead of redirecting back to the login page.
   throw new ApiError(
     response.status,
     response.status === 401 ? SESSION_EXPIRED : 'Não foi possível carregar estes dados agora.',
+    typeof code === 'string' ? code : '',
   );
 }
 

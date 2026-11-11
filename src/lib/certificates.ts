@@ -11,7 +11,7 @@ export const isCertificateActive = (
   now = Date.now(),
 ) => certificate.status === 'valid' && now < certificate.validUntil;
 
-export interface SupportSummary {
+interface SupportSummary {
   /** Distinct projects with an active certificate, most recent support first. */
   projectIds: UUID[];
   trees: number;

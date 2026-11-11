@@ -7,15 +7,14 @@ import type { Project } from '../../types/app';
 interface Props {
   project?: Project;
   headingLevel?: 2 | 3;
-  class?: string;
 }
 
-const { project, headingLevel = 2, class: className } = Astro.props;
+const { project, headingLevel = 2 } = Astro.props;
 const view = project && projectCardView(project);
 const Heading = `h${headingLevel}` as 'h2' | 'h3';
 ---
 
-<article class:list={['project-card', className]}>
+<article class="project-card">
   <div class="project-card__media">
     <img
       data-project-image
@@ -73,15 +72,15 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
   </div>
 </article>
 
-<style>
+<style lang="scss">
+  @use '../../styles/mixins' as mx;
+
   .project-card {
+    @include mx.surface;
     position: relative;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
     transition:
       box-shadow var(--transition-base),
       border-color var(--transition-base);

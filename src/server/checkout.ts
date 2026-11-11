@@ -39,7 +39,7 @@ const CURRENCY = 'brl';
 /** Shown on the certificate when neither the account nor Stripe has a name. */
 const FALLBACK_HOLDER_NAME = 'Apoiador Nucarbon';
 
-export interface OrderDocument {
+interface OrderDocument {
   ownerUid: string | null;
   holderName: string;
   email: string | null;
@@ -63,7 +63,7 @@ export interface OrderDocument {
   paidAt?: Timestamp;
 }
 
-export type ValidCheckoutRequest = CheckoutRequest &
+type ValidCheckoutRequest = CheckoutRequest &
   (
     | { mode: 'manual'; quantity: number }
     | { mode: 'percentage'; percentage: ContributionPercentage }
@@ -292,10 +292,10 @@ export async function getOrder(uid: string, id: string): Promise<Order> {
   return toOrder(id, order);
 }
 
-export type SessionOutcome = 'paid' | 'processing' | 'failed' | 'expired' | 'ignore' | 'mismatch';
+type SessionOutcome = 'paid' | 'processing' | 'failed' | 'expired' | 'ignore' | 'mismatch';
 
 /** The subset of a Checkout Session that decides an order's state. */
-export type SessionState = Pick<
+type SessionState = Pick<
   Stripe.Checkout.Session,
   'id' | 'status' | 'payment_status' | 'amount_total' | 'currency' | 'metadata'
 >;

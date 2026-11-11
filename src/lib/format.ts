@@ -48,15 +48,17 @@ export const formatPercent = (ratio: number) => percent.format(ratio);
 export const formatDate = (timestamp: number) => date.format(timestamp);
 export const formatUpdatedAt = (timestamp: number) => `Atualizado em ${date.format(timestamp)}`;
 
-/** "Campinas, SP" */
-export const formatTrees = (count: number) =>
-  `${integer.format(count)} ${count === 1 ? 'árvore' : 'árvores'}`;
+/** "1 árvore", "2 árvores" */
+const countOf = (count: number, singular: string, plural: string) =>
+  `${integer.format(count)} ${count === 1 ? singular : plural}`;
 
+export const formatTrees = (count: number) => countOf(count, 'árvore', 'árvores');
+
+/** "Campinas, SP" */
 export const formatPlace = ({ municipality, state }: Pick<Project, 'municipality' | 'state'>) =>
   `${municipality}, ${state}`;
 
-export const formatComments = (count: number) =>
-  `${integer.format(count)} ${count === 1 ? 'comentário' : 'comentários'}`;
+export const formatComments = (count: number) => countOf(count, 'comentário', 'comentários');
 
 const reactionIcons: Record<ReactionType, string> = {
   [ReactionType.Heart]: '❤️',
@@ -82,7 +84,7 @@ export function formatMetric(metric: ImpactMetric): FormattedMetric | null {
     case MetricType.TreesSupported:
       return {
         label: 'Árvores apoiadas',
-        value: `${integer.format(metric.value)} ${metric.value === 1 ? 'muda nativa' : 'mudas nativas'}`,
+        value: countOf(metric.value, 'muda nativa', 'mudas nativas'),
         icon: '♣',
       };
     case MetricType.CarbonOffset:
@@ -90,7 +92,7 @@ export function formatMetric(metric: ImpactMetric): FormattedMetric | null {
     case MetricType.ProjectsSupported:
       return {
         label: 'Projetos apoiados',
-        value: `${integer.format(metric.value)} ${metric.value === 1 ? 'projeto' : 'projetos'}`,
+        value: countOf(metric.value, 'projeto', 'projetos'),
         icon: '◆',
       };
     case MetricType.FootprintCompensated:

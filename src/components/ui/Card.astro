@@ -5,32 +5,29 @@ import type { HTMLAttributes } from 'astro/types';
 type IconComponent = (props: HTMLAttributes<'svg'>) => unknown;
 
 interface Props {
-  title?: string;
+  title: string;
   /** Heading level of the title; pick the one that follows the surrounding heading. */
   level?: 2 | 3 | 4;
   icon?: IconComponent;
   /** Turns the whole card into a link with a "Saiba mais" call to action. */
   href?: string;
   align?: 'start' | 'center';
-  class?: string;
 }
 
-const { title, level = 3, icon: Icon, href, align = 'start', class: className } = Astro.props;
+const { title, level = 3, icon: Icon, href, align = 'start' } = Astro.props;
 const Heading = `h${level}` as const;
 ---
 
-<div
-  class:list={['feature-card', `feature-card--${align}`, { 'feature-card--link': href }, className]}
->
+<div class:list={['feature-card', `feature-card--${align}`, { 'feature-card--link': href }]}>
   {Icon && <Icon class="feature-card__icon" />}
-  {title && <Heading class="feature-card__title">{title}</Heading>}
+  <Heading class="feature-card__title">{title}</Heading>
   <div class="feature-card__body">
     <slot />
   </div>
   {href && (
     <a href={href} class="feature-card__link">
       Saiba mais
-      {title && <span class="visually-hidden">sobre {title}</span>}
+      <span class="visually-hidden">sobre {title}</span>
       <span aria-hidden="true">→</span>
     </a>
   )}

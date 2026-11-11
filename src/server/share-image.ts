@@ -45,7 +45,7 @@ export interface ShareImageAssets {
   wasm: ArrayBuffer;
 }
 
-export interface ShareImageCategory {
+interface ShareImageCategory {
   id: CategoryId;
   label: string;
   /** "1,2 t" */
@@ -63,7 +63,7 @@ interface ShareImageBase {
   site: string;
 }
 
-export type ShareImageView =
+type ShareImageView =
   | (ShareImageBase & {
       kind: 'result';
       eyebrow: string;
@@ -121,15 +121,15 @@ export function shareImageView(result: CalculationResult | null): ShareImageView
 }
 
 // Minimal satori element tree (the shape of a React element, without React).
-export type Style = Record<string, string | number>;
-export type ShareImageNode = ShareImageElement | string;
+type Style = Record<string, string | number>;
+type ShareImageNode = ShareImageElement | string;
 export interface ShareImageElement {
   type: string;
   props: { style?: Style; children?: ShareImageNode[]; [attribute: string]: unknown };
 }
 
 // Satori defaults to content-box sizing; the layout below assumes border-box like the site.
-export function h(type: string, style: Style, ...children: ShareImageNode[]): ShareImageElement {
+function h(type: string, style: Style, ...children: ShareImageNode[]): ShareImageElement {
   return { type, props: { style: { boxSizing: 'border-box', ...style }, children } };
 }
 
@@ -138,6 +138,10 @@ export const row = (style: Style, ...children: ShareImageNode[]) =>
 export const column = (style: Style, ...children: ShareImageNode[]) =>
   h('div', { display: 'flex', flexDirection: 'column', ...style }, ...children);
 export const text = (style: Style, value: string) => h('div', { display: 'flex', ...style }, value);
+export const image = (src: string, size: number): ShareImageElement => ({
+  type: 'img',
+  props: { src, width: size, height: size, style: {} },
+});
 
 /** `before` + "CO" + a subscript-like "2" + `after`, at `size` px. */
 export function co2e(
@@ -211,10 +215,7 @@ const LAYOUTS: Record<ShareImageFormat, Layout> = {
 function brand(layout: Layout, logoDataUrl: string): ShareImageElement {
   return row(
     { alignItems: 'center', gap: Math.round(layout.logo * 0.25) },
-    {
-      type: 'img',
-      props: { src: logoDataUrl, width: layout.logo, height: layout.logo, style: {} },
-    },
+    image(logoDataUrl, layout.logo),
     text({ color: palette.onDark, fontSize: layout.wordmark, fontWeight: 700 }, 'Nucarbon'),
   );
 }
@@ -303,7 +304,7 @@ function headline(view: ShareImageView, layout: Layout, style: Style): ShareImag
     );
   }
   return column(
-    { ...style },
+    style,
     text(
       {
         color: palette.primaryTint,

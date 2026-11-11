@@ -1,19 +1,13 @@
 ---
 // Mirrors ProjectGrid's cards (components/projects/ProjectCard.astro) while they load.
 import Skeleton from '../../ui/Skeleton.astro';
-
-interface Props {
-  count?: number;
-}
-
-const { count = 2 } = Astro.props;
 ---
 
 <div class="project-grid" aria-hidden="true">
-  {Array.from({ length: count }, () => (
+  {Array.from({ length: 2 }, () => (
     <div class="project-card-skeleton">
       <div class="project-card-skeleton__media">
-        <Skeleton height="100%" radius="0" variant="block" />
+        <Skeleton height="100%" radius="0" />
       </div>
       <div class="project-card-skeleton__body">
         <Skeleton width="9rem" height="0.8rem" />

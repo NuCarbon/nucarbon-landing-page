@@ -46,7 +46,7 @@ export const answerCodes: AnswerCodes = {
 
 const STEPS = Object.keys(answerCodes) as StepId[];
 
-export type StoredAnswers = Record<StepId, number> & { weeklyDistanceKm: number };
+type StoredAnswers = Record<StepId, number> & { weeklyDistanceKm: number };
 
 export function encodeAnswers(answers: CalculatorAnswers): StoredAnswers {
   const stored: Record<string, number> = {};

@@ -1,4 +1,5 @@
 ---
+import type { ComponentProps } from 'astro/types';
 import '../styles/global.scss';
 import LoginModal from '../components/auth/LoginModal.astro';
 import ConsentBanner from '../components/layout/ConsentBanner.astro';
@@ -6,51 +7,20 @@ import Footer from '../components/layout/Footer.astro';
 import Header from '../components/layout/Header.astro';
 import SiteHead from '../components/layout/SiteHead.astro';
 
-interface Props {
-  title: string;
-  description?: string;
+type Props = ComponentProps<typeof SiteHead> & {
   /** Class for <main>. */
   className?: string;
-  canonical?: string;
-  image?: string;
-  imageAlt?: string;
-  imageWidth?: number;
-  imageHeight?: number;
-  noindex?: boolean;
-  follow?: boolean;
   /** For pages that open with a dark hero under the header. */
   transparentHeader?: boolean;
-}
+};
 
-const {
-  title,
-  description,
-  className,
-  canonical,
-  image,
-  imageAlt,
-  imageWidth,
-  imageHeight,
-  noindex = false,
-  follow = false,
-  transparentHeader = false,
-} = Astro.props;
+const { className, transparentHeader = false, ...head } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <SiteHead
-      title={title}
-      description={description}
-      canonical={canonical}
-      image={image}
-      imageAlt={imageAlt}
-      imageWidth={imageWidth}
-      imageHeight={imageHeight}
-      noindex={noindex}
-      follow={follow}
-    />
+    <SiteHead {...head} />
   </head>
   <body>
     <a class="skip-link" href="#conteudo">

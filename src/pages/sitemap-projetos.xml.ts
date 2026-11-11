@@ -10,7 +10,8 @@ export const GET: APIRoute = async ({ site, url }) => {
   let slugs: string[];
   try {
     slugs = (await readProjects()).map((project) => project.slug);
-  } catch {
+  } catch (error) {
+    console.error('Project sitemap lookup failed', error);
     return new Response('Projects temporarily unavailable', {
       status: 503,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },

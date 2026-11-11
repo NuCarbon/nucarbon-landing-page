@@ -18,3 +18,18 @@ export function cloneTemplate(root: ParentNode, selector: string): DocumentFragm
     true,
   ) as DocumentFragment;
 }
+
+/**
+ * Closes a modal <dialog> on a backdrop click or its [data-modal-close] button. The browser
+ * itself returns focus to the element that was focused before showModal().
+ */
+export function wireModal(dialog: HTMLDialogElement): void {
+  // Clicks on the dialog's own padding also target it; only a point outside its box is the backdrop.
+  dialog.addEventListener('click', ({ target, clientX, clientY }) => {
+    const box = dialog.getBoundingClientRect();
+    const outside =
+      clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom;
+    if (target === dialog && outside) dialog.close();
+  });
+  requireElement(dialog, '[data-modal-close]').addEventListener('click', () => dialog.close());
+}

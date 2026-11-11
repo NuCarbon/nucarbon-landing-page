@@ -4,7 +4,7 @@ import { CATEGORY_IDS, type CategoryId, type CategoryResult } from './categories
 import { coefficients, type CalculationCoefficients } from './coefficients.ts';
 import { attentionFor, reductionTips, type Attention, type ReductionTip } from './tips.ts';
 
-export { coefficients, type CalculationCoefficients } from './coefficients.ts';
+export { coefficients } from './coefficients.ts';
 export { categoryDetails, type CategoryId, type CategoryResult } from './categories.ts';
 export type { Attention, ReductionTip } from './tips.ts';
 

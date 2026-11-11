@@ -17,7 +17,6 @@ interface Props {
   noindex?: boolean;
   /** With `noindex`, still let crawlers follow the page's links. */
   follow?: boolean;
-  type?: 'website' | 'article';
 }
 
 const {
@@ -30,7 +29,6 @@ const {
   imageHeight,
   noindex = false,
   follow = false,
-  type = 'website',
 } = Astro.props;
 
 const origin = Astro.site ?? Astro.url;
@@ -50,7 +48,7 @@ const robots = noindex ? `noindex, ${follow ? 'follow' : 'nofollow'}` : 'index, 
 <link rel="sitemap" href="/sitemap-index.xml" />
 <meta name="generator" content={Astro.generator} />
 
-<meta property="og:type" content={type} />
+<meta property="og:type" content="website" />
 <meta property="og:site_name" content={site.name} />
 <meta property="og:locale" content="pt_BR" />
 <meta property="og:title" content={title} />

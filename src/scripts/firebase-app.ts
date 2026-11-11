@@ -11,7 +11,7 @@ const required = {
 };
 
 /** Google Analytics stream id; analytics stays off while it is empty. */
-export const measurementId: string | undefined =
+const measurementId: string | undefined =
   import.meta.env.PUBLIC_FIREBASE_MEASUREMENT_ID || undefined;
 
 function requireConfig() {

@@ -7,14 +7,13 @@ interface Props {
   href?: string;
   /** `inverse` for dark backgrounds. Parents can also override `--logo-color`. */
   tone?: 'brand' | 'inverse';
-  size?: 'sm' | 'md' | 'lg';
-  class?: string;
+  size?: 'sm' | 'md';
 }
 
-const { href = '/', tone = 'brand', size = 'md', class: className, ...attributes } = Astro.props;
+const { href = '/', tone = 'brand', size = 'md', ...attributes } = Astro.props;
 ---
 
-<a href={href} class:list={['logo', `logo--${tone}`, `logo--${size}`, className]} {...attributes}>
+<a href={href} class:list={['logo', `logo--${tone}`, `logo--${size}`]} {...attributes}>
   <Image src={logo} alt="" width={80} height={80} class="logo__mark" />
   <span class="logo__text">{site.name}</span>
 </a>
@@ -45,11 +44,6 @@ const { href = '/', tone = 'brand', size = 'md', class: className, ...attributes
   .logo--sm {
     --logo-mark-size: 1.625rem;
     font-size: 1.25rem;
-  }
-
-  .logo--lg {
-    --logo-mark-size: 2.5rem;
-    font-size: 1.75rem;
   }
 
   .logo__mark {

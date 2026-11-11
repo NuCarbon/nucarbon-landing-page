@@ -24,14 +24,14 @@ const Heading = `h${headingLevel}` as 'h1' | 'h2';
   <p class="login-card__error" data-login-error role="alert" hidden></p>
 </section>
 
-<style>
+<style lang="scss">
+  @use '../../styles/mixins' as mx;
+
   .login-card {
+    @include mx.surface;
     width: 100%;
     max-width: 30rem;
     padding: var(--spacing-xl) var(--spacing-lg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
     box-shadow: var(--shadow-card);
     text-align: center;
   }

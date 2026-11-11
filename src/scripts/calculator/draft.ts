@@ -11,7 +11,7 @@ const RESULT_API = '/api/calculator-result';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_FAILED = 'Não foi possível salvar seu cálculo. Tente novamente.';
 
-export interface Draft {
+interface Draft {
   answers: CalculatorAnswers;
   revision: string;
   createdAt: number;
@@ -70,14 +70,13 @@ export function readDraft(): Draft | null {
   return null;
 }
 
-export function writeDraft(answers: CalculatorAnswers): Draft {
+export function writeDraft(answers: CalculatorAnswers): void {
   const draft: Draft = {
     answers: { ...answers },
     revision: crypto.randomUUID(),
     createdAt: Date.now(),
   };
   writeStored(DRAFT_KEY, draft);
-  return draft;
 }
 
 /** On sign-out: forgets the saved marker and the draft it refers to. */

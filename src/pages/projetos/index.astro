@@ -13,7 +13,8 @@ let projects: Project[] = [];
 let unavailable = false;
 try {
   projects = await readProjects();
-} catch {
+} catch (error) {
+  console.error('Projects lookup failed', error);
   unavailable = true;
   Astro.response.status = 503;
 }

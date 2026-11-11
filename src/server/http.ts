@@ -19,7 +19,7 @@ export type AuthenticatedHandler = (
   context: Context,
   user: DecodedIdToken,
 ) => Promise<Response>;
-export type TokenVerifier = (idToken: string) => Promise<DecodedIdToken>;
+type TokenVerifier = (idToken: string) => Promise<DecodedIdToken>;
 
 type Method = 'GET' | 'POST';
 
@@ -37,10 +37,10 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
 }
 
 /** Reads a size-limited `application/json` body. Callers must still validate its shape. */
-export async function readJsonBody<T = unknown>(
+export async function readJsonBody(
   request: Request,
   { maxBytes = 4096 }: { maxBytes?: number } = {},
-): Promise<T> {
+): Promise<unknown> {
   const mediaType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if (mediaType !== 'application/json') throw new HttpError(415, 'Expected JSON');
 
@@ -53,7 +53,7 @@ export async function readJsonBody<T = unknown>(
   }
 
   try {
-    return JSON.parse(text) as T;
+    return JSON.parse(text);
   } catch {
     throw new HttpError(400, 'Invalid JSON');
   }

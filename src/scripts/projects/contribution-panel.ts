@@ -5,7 +5,6 @@ import {
   MIN_CHARGE_CENTS,
   calculateAmount,
   isChargeable,
-  isValidQuantity,
   type AmountInput,
   type ContributionPercentage,
 } from '../../lib/checkout/amount';
@@ -92,7 +91,9 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
     presets.hidden = false;
   }
 
-  let selection: Selection = amounts.has(100) ? 100 : 'custom';
+  // A quantity typed while the footprint loaded wins over the 100% preset.
+  const typed = quantityInput.value !== quantityInput.defaultValue;
+  let selection: Selection = amounts.has(100) && !typed ? 100 : 'custom';
   option(selection).checked = true;
 
   /** The previewed amount and the API request for the current selection; null while invalid. */
@@ -104,9 +105,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
         : null;
     }
     const quantity = quantityInput.valueAsNumber;
-    const amount = isValidQuantity(quantity)
-      ? tryCalculateAmount({ mode: 'manual', quantity }, price)
-      : null;
+    const amount = tryCalculateAmount({ mode: 'manual', quantity }, price);
     return amount ? { amount, request: { slug, mode: 'manual', quantity } } : null;
   }
 
@@ -143,7 +142,8 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
   async function continueToCheckout(request: Choice['request']): Promise<void> {
     try {
       const user = await currentUser();
-      if (user) await savePendingDraft(user);
+      // Only a percentage needs the saved footprint; a typed quantity must not wait on it.
+      if (user && request.mode === 'percentage') await savePendingDraft(user);
       saveCheckoutIntent({ ...request, key: crypto.randomUUID(), createdAt: Date.now() });
       location.assign(user ? '/checkout' : loginUrl('/checkout'));
     } catch (cause) {

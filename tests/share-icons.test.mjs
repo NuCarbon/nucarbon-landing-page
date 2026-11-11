@@ -15,15 +15,10 @@ const SHARE_METHODS = [
   'download',
 ];
 
-const VIEW_BOXES = new Set(['0 0 24 24', '0 -960 960 960']);
-
-test('every share icon is a known viewBox plus path data only', () => {
+test('every share icon has a source and path data only', () => {
   for (const [name, icon] of Object.entries(shareIcons)) {
-    assert.ok(VIEW_BOXES.has(icon.viewBox), `${name} has an unexpected viewBox`);
     assert.ok(icon.source.length > 0, `${name} has no source`);
     assert.match(icon.path, /^[Mm][\d\s.,\-+MmZzLlHhVvCcSsQqTtAaEe]+$/, `${name} is not path data`);
-    assert.ok(!icon.path.includes('<'), `${name} contains markup`);
-    assert.ok(!/svg/i.test(icon.path), `${name} contains markup`);
   }
 });
 

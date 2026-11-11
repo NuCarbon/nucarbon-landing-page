@@ -5,14 +5,13 @@ export type { IconName };
 
 interface Props {
   name: IconName;
-  class?: string;
 }
 
-const { name, class: className } = Astro.props;
+const { name } = Astro.props;
 ---
 
 <svg
-  class:list={['calculator-icon', className]}
+  class="calculator-icon"
   viewBox="0 -960 960 960"
   fill="currentColor"
   aria-hidden="true"
