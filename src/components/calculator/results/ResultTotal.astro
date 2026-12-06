@@ -24,27 +24,21 @@ const { total, trees, subject = 'own' } = Astro.props;
   </p>
 </section>
 
-<style lang="scss">
+<style lang="scss" is:global>
   @use '../../../styles/mixins' as mx;
 
-  .result-total {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: var(--spacing-lg);
-    row-gap: var(--spacing-2xs);
-    padding: var(--spacing-lg);
-    border-radius: var(--radius-xl);
-    background: var(--color-primary-soft);
-    color: var(--color-primary-dark);
+.result-total {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--spacing-lg);
+  row-gap: var(--spacing-2xs);
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-xl);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
 
-    @include mx.down(sm) {
-      gap: var(--spacing-sm);
-      padding: var(--spacing-md);
-    }
-  }
-
-  .result-total__icon {
+  &__icon {
     grid-row: 1 / span 2;
 
     @include mx.down(sm) {
@@ -52,7 +46,7 @@ const { total, trees, subject = 'own' } = Astro.props;
     }
   }
 
-  .result-total__value {
+  &__value {
     align-self: end;
     margin: 0;
     color: inherit;
@@ -76,7 +70,7 @@ const { total, trees, subject = 'own' } = Astro.props;
     }
   }
 
-  .result-total__trees {
+  &__trees {
     align-self: start;
     margin: 0;
     color: var(--color-primary);
@@ -89,4 +83,10 @@ const { total, trees, subject = 'own' } = Astro.props;
       font-size: 0.9375rem;
     }
   }
+
+  @include mx.down(sm) {
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+  }
+}
 </style>
