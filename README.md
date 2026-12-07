@@ -25,15 +25,15 @@ npm run dev:netlify   # http://localhost:8888, with /api/* functions
 
 | Variable                                                                                                         | Where                                       | Used by                                 |
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
-| `PUBLIC_FIREBASE_API_KEY`, `PUBLIC_FIREBASE_AUTH_DOMAIN`, `PUBLIC_FIREBASE_PROJECT_ID`, `PUBLIC_FIREBASE_APP_ID` | tracked `.env`                              | Browser Firebase SDK (inlined at build) |
+| `PUBLIC_FIREBASE_API_KEY`, `PUBLIC_FIREBASE_AUTH_DOMAIN`, `PUBLIC_FIREBASE_PROJECT_ID`, `PUBLIC_FIREBASE_APP_ID` | tracked `.env`; Netlify UI production       | Browser Firebase SDK (inlined at build) |
 | `PUBLIC_GOOGLE_SCRIPT_URL`                                                                                       | tracked `.env`                              | Contact form                            |
-| `PUBLIC_FIREBASE_MEASUREMENT_ID`                                                                                 | tracked `.env`                              | Firebase Analytics (off while empty)    |
+| `PUBLIC_FIREBASE_MEASUREMENT_ID`                                                                                 | tracked `.env`; Netlify UI production       | Firebase Analytics (off while empty)    |
 | `PUBLIC_FEATURE_PROJECTS_CTA`                                                                                    | tracked `.env`                              | Feature flag (`'true'` turns it on)     |
-| `FIREBASE_PROJECT_ID`                                                                                            | tracked `.env` locally; Netlify UI deployed | Firebase Admin, seed project guard      |
+| `FIREBASE_PROJECT_ID`                                                                                            | tracked `.env`; Netlify UI deployed         | Firebase Admin, seed project guard      |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`                                                                  | `.env.local` (ignored); Netlify UI deployed | Firebase Admin (server only)            |
-| `PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                  | tracked `.env`                              | Stripe.js on `/checkout`                |
+| `PUBLIC_STRIPE_PUBLISHABLE_KEY`                                                                                  | tracked `.env`; Netlify UI production       | Stripe.js on `/checkout`                |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                     | `.env.local` (ignored); Netlify UI deployed | Stripe API and webhook signatures       |
-| `STRIPE_LIVE_MODE`                                                                                               | Netlify UI, only when going live            | `'true'` allows `sk_live_` keys         |
+| `STRIPE_LIVE_MODE`                                                                                               | Netlify UI, production context only         | `'true'` requires `sk_live_` keys       |
 
 `PUBLIC_*` values are not secret and end up in the browser bundle. They are inlined at build time,
 so changing one in the Netlify UI needs a redeploy. Feature flags (`PUBLIC_FEATURE_*`, read in
@@ -42,25 +42,60 @@ Deployed functions and SSR pages read `process.env` at runtime, so every server 
 be set in the Netlify UI; `.env` files are only read locally. In Firebase Authentication, enable
 Google sign-in and authorize the local and deployed domains.
 
-### Stripe (sandbox)
+### Production and previews
 
-Payments run on a Stripe sandbox: the `.env` files hold `REPLACE_ME` placeholders, and the server
-refuses `sk_live_` keys unless `STRIPE_LIVE_MODE=true`.
+Production uses the `nucarbon-page` Firebase project and takes real payments. Local development,
+deploy previews and branch deploys use the `nucarbon-homolog` Firebase project and the **Stripe
+sandbox**, so test payments never issue certificates in the production database. The tracked
+`.env` holds homolog's public values, so a fresh checkout never touches production; production
+overrides them in Netlify (**Site configuration → Environment variables → Different value for each
+deploy context**; Netlify's value wins over `.env` at build time). `src/server/stripe.ts` enforces
+the pairing: `STRIPE_LIVE_MODE=true` requires a live key and `FIREBASE_PROJECT_ID=nucarbon-page`,
+and without it both are refused, so checkout fails loudly on a misconfigured context.
 
-1. In the Stripe dashboard (test mode), copy the publishable and secret keys into
-   `PUBLIC_STRIPE_PUBLISHABLE_KEY` (`.env`) and `STRIPE_SECRET_KEY` (`.env.local`), and enable
-   **Pix** under payment methods (cards are on by default). Checkout only offers methods that are
-   both enabled there and allowed by the session (`card`, `pix`).
-2. Locally: `stripe listen --forward-to localhost:8888/api/stripe-webhook` prints the
-   `whsec_…` value for `STRIPE_WEBHOOK_SECRET`. Without it, `GET /api/checkouts?id=` still settles
-   orders by asking Stripe for the session when the customer returns.
-3. Deployed: add a webhook endpoint for `https://<site>/api/stripe-webhook` with the events
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `checkout.session.async_payment_failed` and `checkout.session.expired`, and set its signing
-   secret in the Netlify UI.
+| Variable                                                              | Production (Netlify)       | Deploy previews, branch deploys (Netlify) | Local                          |
+| --------------------------------------------------------------------- | -------------------------- | ----------------------------------------- | ------------------------------ |
+| `PUBLIC_FIREBASE_*` (API key, auth domain, project, app, measurement) | `nucarbon-page` web app    | unset (tracked `.env`)                    | tracked `.env`                 |
+| `PUBLIC_FEATURE_*`                                                    | only to differ from `.env` | unset (tracked `.env`)                    | tracked `.env`                 |
+| `FIREBASE_PROJECT_ID`                                                 | `nucarbon-page`            | `nucarbon-homolog`                        | tracked `.env`                 |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`                       | production service account | homolog service account                   | `.env.local`                   |
+| `PUBLIC_STRIPE_PUBLISHABLE_KEY`                                       | `pk_live_…`                | unset (tracked `.env`)                    | tracked `.env`                 |
+| `STRIPE_SECRET_KEY`                                                   | `sk_live_…`                | `sk_test_…`                               | `.env.local`                   |
+| `STRIPE_WEBHOOK_SECRET`                                               | live endpoint's secret     | unset                                     | `.env.local` (`stripe listen`) |
+| `STRIPE_LIVE_MODE`                                                    | `true`                     | unset                                     | unset                          |
 
-Test with card `4242 4242 4242 4242` (any future date and CVC), `4000 0000 0000 0002` for a
-decline, or Pix in test mode.
+Server variables are read at runtime, and deployed functions do not read `.env`, so
+`FIREBASE_PROJECT_ID` is set in every Netlify context. `PUBLIC_*` values are inlined at build time,
+so changing one needs a redeploy. `/checkout` shows a test-mode notice unless the publishable key is
+`pk_live_`. Leave Netlify's Local development context empty so `netlify dev` uses the `.env` files.
+
+Homolog Firebase project, once:
+
+1. Create the project and a web app, enable Firestore and Authentication → Google, and publish
+   `firestore.rules`.
+2. Under Authentication → Authorized domains add `netlify.app` (subdomains are matched, and preview
+   URLs are `deploy-preview-<n>--<site>.netlify.app`, not subdomains of the site). Only in the
+   preview project.
+3. Create a service account key for `FIREBASE_CLIENT_EMAIL`/`FIREBASE_PRIVATE_KEY`, then seed it
+   with `npm run seed -- --project nucarbon-homolog` (dry run) and `--apply`.
+
+Stripe:
+
+1. In both the live account and the sandbox, enable **Pix** under payment methods (cards are on by
+   default). Checkout only offers methods that are both enabled there and allowed by the session
+   (`card`, `pix`).
+2. Locally: `stripe listen --forward-to localhost:8888/api/stripe-webhook` prints the `whsec_…`
+   value for `STRIPE_WEBHOOK_SECRET`. Without a webhook, `GET /api/checkouts?id=` still settles
+   orders by asking Stripe for the session when the customer returns, which is how deploy previews
+   (one URL per PR) work.
+3. Production: in the live dashboard, add a webhook endpoint for
+   `https://<site>/api/stripe-webhook` with the events `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and
+   `checkout.session.expired`, and set its signing secret as the production
+   `STRIPE_WEBHOOK_SECRET`. The webhook matters for Pix, which can settle after the customer left.
+
+In the sandbox, test with card `4242 4242 4242 4242` (any future date and CVC),
+`4000 0000 0000 0002` for a decline, or Pix in test mode.
 
 ## Scripts
 

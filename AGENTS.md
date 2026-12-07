@@ -12,7 +12,9 @@ conventions and invariants that are not obvious from the code.
 - SCSS in component `<style lang="scss">` blocks plus `src/styles/{global,app}.scss`.
 - Firebase Auth in the browser, `firebase-admin`/Firestore on the server, Netlify Functions v2 for
   `/api/*`. Payments: Stripe Embedded Checkout (`stripe` on the server, `@stripe/stripe-js` in the
-  browser), currently a sandbox.
+  browser). Production pairs Firebase `nucarbon-page` with live Stripe keys; local, deploy
+  previews and branch deploys pair `nucarbon-homolog` with the sandbox. The tracked `.env` is
+  homolog's; production overrides it in Netlify (README).
 - Node ≥ 22.7. Tests are plain `node --test` suites run with `--experimental-transform-types`, so
   they import `.ts` sources directly.
 - The brand is spelled **Nucarbon** (never "NuCarbon"). UI copy is Brazilian Portuguese; code,
@@ -63,7 +65,8 @@ script 404s) until it is restarted.
   issues its certificate, in one transaction; used by the webhook and by `getOrder`), and the pure
   `sessionOutcome`/`sessionParams`. Session parameters must derive only from the stored order:
   they are sent with a Stripe idempotency key, and different parameters on a retry are an error.
-- `stripe.ts` (lazy client; refuses `sk_live_` keys unless `STRIPE_LIVE_MODE=true`) and
+- `stripe.ts` (lazy client; a live key and the production project if and only if
+  `STRIPE_LIVE_MODE=true`) and
   `stripe-webhook.ts` (`createStripeWebhookHandler(verify, apply)`: raw body, signature first).
   The Stripe SDK pins its API version: read its types before using a parameter (e.g. `ui_mode`
   is `'embedded_page'` and the method list is `allowed_payment_method_types`).
@@ -196,7 +199,8 @@ one transaction creates missing docs and fills only absent fields (idempotent).
 
 ## Repository rules
 
-- `.env` is intentionally tracked (it holds only public `PUBLIC_*` values and the project id).
+- `.env` is intentionally tracked (it holds only public `PUBLIC_*` values and the project id, all
+  for `nucarbon-homolog` and the Stripe sandbox).
   Server credentials belong in the ignored `.env.local`. Never print or commit secret values.
 - `google-apps-script/Code.gs` is deployed by hand; changes to it need a manual redeploy.
 - Commit only when asked; do not push to `main`.
@@ -213,7 +217,8 @@ one transaction creates missing docs and fills only absent fields (idempotent).
   checkout ("pay first, sign in after") and claiming by email are not built, although orders and
   certificates already allow a null `ownerUid`; payments do not update a project's
   `participants`/`treesPlanted`.
-- Stripe keys are `REPLACE_ME` placeholders; set sandbox keys and the webhook (README).
+- Sandbox orders and certificates created before `nucarbon-homolog` existed are still in
+  production's `orders`/`certificates` and verify like real ones; delete them before launch.
 - Seed copy still contains placeholders ("Projeto ilustrativo", "Município não informado").
 - Confirm after a deploy that `netlify.toml` security headers reach SSR responses.
 - `netlify dev` shows Astro's default 404 page.
