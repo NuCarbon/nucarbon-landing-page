@@ -121,6 +121,8 @@ setProjectsCacheHeaders(Astro.response.headers, Boolean(project));
 
   .project__media {
     display: grid;
+    // minmax(0, …) lets the gallery thumbs scroll instead of widening the page.
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-md);
   }
 
