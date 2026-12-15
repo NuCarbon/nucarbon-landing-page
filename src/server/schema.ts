@@ -13,8 +13,9 @@ import type {
 } from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
-interface ProjectDocument extends Omit<Project, 'id' | 'location'> {
+interface ProjectDocument extends Omit<Project, 'id' | 'location' | 'video'> {
   location: GeoPoint;
+  video?: Project['video'];
   createdAt: Timestamp;
 }
 interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
@@ -55,6 +56,8 @@ const isCount = (value: unknown): value is number =>
   isNonNegative(value) && Number.isSafeInteger(value);
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
+/** The 11-character ID of a YouTube video. */
+const isYoutubeId = (value: unknown) => typeof value === 'string' && /^[\w-]{11}$/.test(value);
 /** HTTPS URLs or same-origin absolute paths; rejects javascript:, data: and "//host". */
 const isSafeUrl = (value: unknown) =>
   typeof value === 'string' && (/^https:\/\/[^\s]+$/.test(value) || /^\/(?!\/)[^\s]*$/.test(value));
@@ -100,6 +103,14 @@ function validateProject(data: Fields, path: string) {
   for (const key of ['treesPlanted', 'carbonTonnes', 'participants']) {
     ensure(isNonNegative(data[key]), path, key);
   }
+  const { video } = data;
+  ensure(
+    video === undefined ||
+      video === null ||
+      (isRecord(video) && isYoutubeId(video.youtubeId) && isText(video.title)),
+    path,
+    'video',
+  );
   for (const [key, isValidItem] of Object.entries(PROJECT_LISTS)) {
     const list = data[key];
     ensure(Array.isArray(list), path, key);
@@ -188,6 +199,7 @@ export function projectToJSON(id: string, data: unknown): Project {
     timeline: project.timeline,
     methodology: project.methodology,
     documents: project.documents,
+    video: project.video ?? null,
   };
 }
 

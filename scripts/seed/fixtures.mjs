@@ -231,6 +231,7 @@ const projects = [
           url: 'https://www.scielo.br/j/abb/a/9RNzZmvNfjvTRnyhg8ZvcRg/',
         },
       ],
+      video: { youtubeId: 'STKZuLPBWUM', title: 'Um resto de Mata Atlântica: APAVIVA, 2022' },
     },
   },
 ];

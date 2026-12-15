@@ -51,6 +51,8 @@ export interface Project {
   timeline: { label: string; description: string }[];
   methodology: string;
   documents: { title: string; url: string }[];
+  /** Optional YouTube video shown in "Sobre"; absent on most stored projects. */
+  video: { youtubeId: string; title: string } | null;
 }
 
 export interface ImpactMetric {

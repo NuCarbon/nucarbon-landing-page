@@ -51,6 +51,15 @@ const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude
     {project.description.split(/\n\s*\n/).map((paragraph) => (
       <p>{paragraph}</p>
     ))}
+    {project.video && <iframe
+      class="video"
+      title={project.video.title}
+      src={`https://www.youtube-nocookie.com/embed/${project.video.youtubeId}`}
+      loading="lazy"
+      allow="clipboard-write; encrypted-media; picture-in-picture; web-share"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
+    ></iframe>}
   </section>
 
   <section id="especies">
@@ -185,6 +194,20 @@ const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude
 
   p {
     margin: 0;
+  }
+
+  section > p + p {
+    margin-top: var(--spacing-sm);
+  }
+
+  .video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin-top: var(--spacing-md);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
   }
 
   .empty {

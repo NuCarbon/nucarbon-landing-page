@@ -68,6 +68,9 @@ test('public project serialization includes only explicit fields', () => {
   assert.equal(result.restorationProgress, 0.65);
   assert.equal('internalNote' in result, false);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
+  assert.equal(result.video, null, 'stored projects without a video expose null');
+  const video = { youtubeId: 'STKZuLPBWUM', title: 'Vídeo do projeto' };
+  assert.deepEqual(projectToJSON(projectId, { ...project, video }).video, video);
   const serialized = postToJSON(postId, post, { id: authorId, displayName: 'Autor' });
   assert.equal(serialized.createdAt, post.createdAt.toMillis());
 });
@@ -85,6 +88,9 @@ test('invalid IDs, fields, and unsafe URLs are rejected', () => {
     { createdAt: 'yesterday' },
     { slug: undefined },
     { gallery: [{ url: 'javascript:alert(1)', alt: 'bad' }] },
+    { video: { youtubeId: 'https://youtu.be/x', title: 'Vídeo' } },
+    { video: { youtubeId: 'STKZuLPBWUM', title: ' ' } },
+    { video: 'STKZuLPBWUM' },
   ])
     assert.throws(() => validateDocument(`projects/${projectId}`, { ...project, ...patch }));
   assert.throws(() => validateDocument(`posts/${postId}`, { ...post, commentCount: 1.5 }));
