@@ -10,7 +10,6 @@ import { requireElement, wireModal } from './dom';
 export function initializeLoginForm(form: HTMLElement, onSignedIn: () => void): () => void {
   const button = requireElement<HTMLButtonElement>(form, '[data-google-sign-in]');
   const error = requireElement(form, '[data-login-error]');
-  const label = button.textContent?.trim() ?? '';
 
   button.addEventListener('click', async () => {
     button.disabled = true;
@@ -21,8 +20,7 @@ export function initializeLoginForm(form: HTMLElement, onSignedIn: () => void): 
       error.textContent =
         cause instanceof Error ? cause.message : 'Não foi possível entrar. Tente novamente.';
       error.hidden = false;
-      button.textContent = 'Tentar novamente';
-      return;
+      return; // The label stays "Continuar com o Google", as Google's branding rules require.
     } finally {
       button.disabled = false;
     }
@@ -31,7 +29,6 @@ export function initializeLoginForm(form: HTMLElement, onSignedIn: () => void): 
 
   return () => {
     error.hidden = true;
-    button.textContent = label;
   };
 }
 

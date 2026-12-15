@@ -1,0 +1,286 @@
+---
+// Privacy policy (LGPD). Linked from the footer, the login form and Google's OAuth consent
+// screen, so its URL must stay /privacidade. Update UPDATED_AT with every change.
+import PageHeader from '../components/ui/PageHeader.astro';
+import { contact, site } from '../data/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const UPDATED_AT = '15 de dezembro de 2026';
+const mail = `mailto:${contact.email}`;
+---
+
+<BaseLayout
+  title={`Política de Privacidade | ${site.name}`}
+  description="Como a Nucarbon coleta, usa, compartilha e protege seus dados pessoais, de acordo com a LGPD."
+  canonical="/privacidade"
+  transparentHeader
+>
+  <PageHeader heading="Política de Privacidade" subtitle={`Última atualização: ${UPDATED_AT}`} />
+
+  <article class="section">
+    <div class="container policy">
+      <p>
+        Esta política explica quais dados pessoais a {site.name} trata quando você usa o site
+        nucarbon.com.br, a calculadora de pegada de carbono, sua conta e as contribuições para
+        projetos, por que fazemos isso e quais são os seus direitos, conforme a Lei Geral de
+        Proteção de Dados (Lei nº 13.709/2018, LGPD).
+      </p>
+
+      <h2>1. Quem somos e como falar conosco</h2>
+      <p>
+        A {site.name} é a controladora dos dados tratados neste site. Para qualquer assunto sobre
+        privacidade, inclusive para exercer seus direitos, escreva para{' '}
+        <a href={mail}>{contact.email}</a>. Esse também é o canal do nosso encarregado pelo
+        tratamento de dados pessoais.
+      </p>
+
+      <h2>2. Quais dados tratamos</h2>
+      <h3>Conta (login com o Google)</h3>
+      <p>
+        Quando você escolhe “Continuar com o Google”, o Google nos informa seu nome, endereço de
+        e-mail, foto de perfil e um identificador da sua conta. Não recebemos sua senha e não
+        pedimos acesso a Gmail, Google Drive, contatos ou a qualquer outro dado da sua Conta Google.
+      </p>
+
+      <h3>Calculadora de pegada de carbono</h3>
+      <p>
+        Suas respostas (perfil, moradia, transporte e distância semanal, energia, alimentação e
+        resíduos) e a pegada estimada. Sem login, elas ficam apenas no seu navegador por até 7 dias.
+        Com login, são salvas na sua conta para aparecer no seu painel e para calcular contribuições
+        proporcionais à sua pegada.
+      </p>
+      <p>
+        Se você compartilhar um resultado, o link contém suas respostas codificadas, sem nome nem
+        e-mail. Qualquer pessoa com o link pode ver esse resultado.
+      </p>
+
+      <h3>Contribuições e pagamentos</h3>
+      <p>
+        Para cada contribuição registramos o projeto, a quantidade de mudas, o valor, o nome e o
+        e-mail da sua conta e a situação do pagamento. Os pagamentos são processados pela Stripe: os
+        dados do cartão ou do Pix são informados diretamente à Stripe e não passam pelos nossos
+        servidores nem ficam armazenados conosco. A Stripe nos informa se o pagamento foi aprovado
+        e, quando sua conta não tem nome, o nome informado no pagamento.
+      </p>
+
+      <h3>Certificados</h3>
+      <p>
+        Cada contribuição paga gera um certificado com o nome do titular, o projeto e sua
+        localização, a quantidade de mudas e de tCO₂e, as datas de emissão e validade e um número de
+        controle. Para que a autenticidade possa ser conferida, cada certificado tem uma página de
+        verificação pública, aberta por quem tiver o link ou o QR code impresso nele. O endereço usa
+        um código aleatório e a página não é indexada por buscadores.
+      </p>
+
+      <h3>Formulário de contato</h3>
+      <p>
+        Nome, e-mail, assunto e mensagem, registrados em uma planilha do Google para que possamos
+        responder.
+      </p>
+
+      <h3>Medição de uso (Google Analytics)</h3>
+      <p>
+        Usamos o Google Analytics, por meio do Firebase, para entender como o site e a calculadora
+        são usados: páginas visitadas, ações como avançar na calculadora ou clicar em um link, tipo
+        de dispositivo e navegador e localização aproximada. Com o seu consentimento, isso usa
+        cookies de medição. Se você recusar, enviamos apenas medições básicas, sem cookies e sem
+        identificar seu navegador entre visitas. Nunca usamos esses dados para anúncios ou
+        personalização de anúncios. Você pode mudar sua escolha a qualquer momento em “Preferências
+        de cookies”, no rodapé.
+      </p>
+
+      <h3>Dados técnicos</h3>
+      <p>
+        Como em qualquer site, nossos provedores de hospedagem e de infraestrutura registram dados
+        técnicos das requisições, como endereço IP, data e hora e tipo de navegador, para operar o
+        serviço e protegê-lo contra abusos.
+      </p>
+
+      <h2>3. Para que usamos os dados e com qual base legal</h2>
+      <ul>
+        <li>
+          <strong>
+            Criar e manter sua conta, salvar seu cálculo, registrar contribuições e emitir e
+            verificar certificados:
+          </strong>{' '}
+          execução do contrato com você (art. 7º, V, da LGPD).
+        </li>
+        <li>
+          <strong>Guardar registros de pagamentos:</strong> cumprimento de obrigações legais e
+          fiscais (art. 7º, II).
+        </li>
+        <li>
+          <strong>Responder mensagens de contato:</strong> procedimentos preliminares a pedido seu e
+          legítimo interesse em atender você (art. 7º, V e IX).
+        </li>
+        <li>
+          <strong>Medição de uso com cookies:</strong> seu consentimento (art. 7º, I), que pode ser
+          revogado a qualquer momento.
+        </li>
+        <li>
+          <strong>Medições básicas sem cookies, segurança e prevenção de fraudes:</strong> legítimo
+          interesse (art. 7º, IX).
+        </li>
+      </ul>
+
+      <h2>4. Dados da sua Conta Google</h2>
+      <p>
+        Usamos o nome, o e-mail, a foto e o identificador recebidos do Google somente para
+        autenticar você, mostrar seu nome e sua foto na sua conta, associar seus cálculos,
+        contribuições e certificados a você e emitir o certificado em seu nome. O e-mail também é
+        enviado à Stripe para preencher o pagamento e permitir o envio do comprovante. Não vendemos
+        esses dados, não os usamos para publicidade e não os usamos para treinar modelos de
+        inteligência artificial.
+      </p>
+      <p>
+        O uso e a transferência, para qualquer outro aplicativo, de informações recebidas das APIs
+        do Google obedecem à{' '}
+        <a
+          href="https://developers.google.com/terms/api-services-user-data-policy"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Política de Dados do Usuário dos Serviços de API do Google
+          <span class="visually-hidden"> (abre em nova aba)</span>
+        </a>
+        , incluindo os requisitos de Uso Limitado.
+      </p>
+
+      <h2>5. Com quem compartilhamos</h2>
+      <p>
+        Não vendemos dados pessoais. Compartilhamos dados apenas com os fornecedores que operam o
+        serviço em nosso nome, cada um limitado à sua função:
+      </p>
+      <ul>
+        <li>
+          <strong>Google (Firebase e Google Cloud):</strong> login, banco de dados da conta, pedidos
+          e certificados, e medição de uso.
+        </li>
+        <li>
+          <strong>Google Workspace:</strong> registro das mensagens do formulário de contato.
+        </li>
+        <li>
+          <strong>Stripe:</strong> processamento dos pagamentos.
+        </li>
+        <li>
+          <strong>Netlify:</strong> hospedagem do site e das funções do servidor.
+        </li>
+      </ul>
+      <p>
+        As páginas de projeto podem exibir um vídeo do YouTube, no modo de privacidade aprimorada, e
+        um mapa do OpenStreetMap. Ao carregar a página, esses serviços recebem seu endereço IP e
+        dados do navegador; o YouTube só grava cookies se você reproduzir o vídeo. Também podemos
+        compartilhar dados quando a lei ou uma autoridade competente exigir.
+      </p>
+
+      <h2>6. Transferência internacional</h2>
+      <p>
+        Alguns desses fornecedores armazenam dados em servidores fora do Brasil, principalmente nos
+        Estados Unidos. Essas transferências seguem o art. 33 da LGPD e são protegidas pelas
+        cláusulas contratuais e medidas de segurança dos próprios fornecedores.
+      </p>
+
+      <h2>7. Cookies e armazenamento no navegador</h2>
+      <ul>
+        <li>
+          <strong>Necessários:</strong> a sessão de login do Firebase (para manter você conectado),
+          o rascunho da calculadora (até 7 dias), sua escolha sobre cookies (até 12 meses) e a
+          contribuição em andamento durante o pagamento (até 30 minutos, apagada ao fechar a aba).
+        </li>
+        <li>
+          <strong>Medição:</strong> cookies do Google Analytics (como <code>_ga</code>), usados
+          apenas se você aceitar.
+        </li>
+      </ul>
+      <p>Não usamos cookies de publicidade.</p>
+
+      <h2>8. Por quanto tempo guardamos</h2>
+      <ul>
+        <li>Conta e cálculo salvo: enquanto a conta existir ou até você pedir a exclusão.</li>
+        <li>
+          Pedidos, pagamentos e certificados: pelo prazo exigido pelas obrigações legais e fiscais
+          e, para os certificados emitidos, enquanto for necessário mantê-los verificáveis.
+        </li>
+        <li>Mensagens de contato: pelo tempo necessário para responder e acompanhar o assunto.</li>
+        <li>
+          Dados de medição: pelo período de retenção configurado no Google Analytics, de no máximo
+          14 meses.
+        </li>
+      </ul>
+
+      <h2>9. Seus direitos</h2>
+      <p>
+        Você pode pedir, a qualquer momento: confirmação de que tratamos seus dados, acesso a eles,
+        correção de dados incompletos ou desatualizados, anonimização, bloqueio ou eliminação de
+        dados desnecessários, portabilidade, informações sobre com quem compartilhamos, exclusão da
+        conta e revogação do consentimento (art. 18 da LGPD). Escreva para{' '}
+        <a href={mail}>{contact.email}</a>; podemos pedir uma confirmação de identidade antes de
+        atender. Alguns dados, como registros de pagamento, podem ser mantidos quando a lei exigir.
+      </p>
+      <p>
+        Você também pode remover o acesso da {site.name} à sua Conta Google em{' '}
+        <a
+          href="https://myaccount.google.com/connections"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          myaccount.google.com/connections
+          <span class="visually-hidden"> (abre em nova aba)</span>
+        </a>{' '}
+        e apresentar reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+      </p>
+
+      <h2>10. Segurança</h2>
+      <p>
+        Usamos conexões criptografadas (HTTPS), autenticação pelo Google e acesso aos dados restrito
+        ao servidor e às pessoas que precisam deles. Nenhum sistema é totalmente imune a incidentes;
+        se ocorrer um incidente que possa trazer risco relevante a você, avisaremos você e a ANPD,
+        como a lei exige.
+      </p>
+
+      <h2>11. Crianças e adolescentes</h2>
+      <p>
+        O site não é direcionado a menores de 18 anos, e contribuições pagas devem ser feitas por
+        maiores de idade ou com a autorização de um responsável.
+      </p>
+
+      <h2>12. Alterações desta política</h2>
+      <p>
+        Podemos atualizar esta política quando o serviço mudar. A data no topo indica a última
+        atualização; mudanças relevantes serão avisadas no site.
+      </p>
+    </div>
+  </article>
+</BaseLayout>
+
+<style lang="scss">
+  .policy {
+    max-width: calc(48rem + 2 * var(--container-gutter));
+
+    h2 {
+      margin: var(--spacing-lg) 0 var(--spacing-xs);
+      font-size: 1.375rem;
+    }
+
+    h3 {
+      margin: var(--spacing-md) 0 var(--spacing-2xs);
+      font-size: 1.0625rem;
+    }
+
+    p,
+    ul {
+      margin: 0 0 var(--spacing-sm);
+    }
+
+    ul {
+      display: grid;
+      gap: var(--spacing-xs);
+      padding-left: var(--spacing-md);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+    }
+  }
+</style>

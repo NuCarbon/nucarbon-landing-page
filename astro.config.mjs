@@ -8,6 +8,15 @@ export default defineConfig({
   adapter: netlify(),
   site: 'https://nucarbon.com.br',
   fonts: [
+    // Required by Google's sign-in button guidelines; downloaded and self-hosted at build time.
+    {
+      provider: fontProviders.google(),
+      name: 'Google Sans',
+      cssVariable: '--font-google-sans',
+      weights: [500],
+      styles: ['normal'],
+      subsets: ['latin', 'latin-ext'],
+    },
     {
       provider: fontProviders.local(),
       name: 'Kollektif',

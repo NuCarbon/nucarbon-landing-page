@@ -69,6 +69,19 @@ Server variables are read at runtime, and deployed functions do not read `.env`,
 so changing one needs a redeploy. `/checkout` shows a test-mode notice unless the publishable key is
 `pk_live_`. Leave Netlify's Local development context empty so `netlify dev` uses the `.env` files.
 
+Production sign-in on nucarbon.com.br, once (so Google's account chooser names nucarbon.com.br,
+not firebaseapp.com). `netlify.toml` proxies `/__/auth/*` to `nucarbon-page.firebaseapp.com`:
+
+1. Google Cloud (project `nucarbon-page`) → APIs & Services → Credentials → the Web OAuth client:
+   add `https://nucarbon.com.br/__/auth/handler` to the authorized redirect URIs and
+   `https://nucarbon.com.br` to the JavaScript origins. Check that Firebase Authentication →
+   Authorized domains lists `nucarbon.com.br`.
+2. Only then set `PUBLIC_FIREBASE_AUTH_DOMAIN=nucarbon.com.br` in Netlify's production context and
+   redeploy; before step 1 it fails with `redirect_uri_mismatch`.
+3. Google Auth Platform → Branding: app name Nucarbon, logo `branding/google-oauth-logo-120.png`,
+   home page `https://nucarbon.com.br`, privacy policy `https://nucarbon.com.br/privacidade`,
+   authorized domain `nucarbon.com.br`; then request brand verification.
+
 Homolog Firebase project, once:
 
 1. Create the project and a web app, enable Firestore and Authentication → Google, and publish

@@ -1,6 +1,9 @@
 ---
 // Google sign-in card. Behaviour: initializeLoginForm in scripts/login-modal.ts.
-import Button from '../ui/Button.astro';
+// The button follows Google's sign-in branding guidelines (light theme, pill):
+// https://developers.google.com/identity/branding-guidelines
+import { Image } from 'astro:assets';
+import googleG from '../../images/google-g.png';
 
 interface Props {
   /** 1 when the form is the page's main content (/entrar), 2 inside the login modal. */
@@ -17,11 +20,15 @@ const Heading = `h${headingLevel}` as 'h1' | 'h2';
   <Heading id={titleId} class="login-card__title">
     Entre na Nucarbon
   </Heading>
-  <p class="login-card__text">Continue com Google para entrar ou criar sua conta.</p>
-  <Button variant="outline" size="lg" block data-google-sign-in>
-    Continuar com Google
-  </Button>
+  <p class="login-card__text">Use sua Conta Google para entrar ou criar sua conta Nucarbon.</p>
+  <button type="button" class="google-button" data-google-sign-in>
+    <Image src={googleG} alt="" width={40} class="google-button__logo" />
+    Continuar com o Google
+  </button>
   <p class="login-card__error" data-login-error role="alert" hidden></p>
+  <p class="login-card__legal">
+    Ao continuar, você concorda com a <a href="/privacidade">Política de Privacidade</a>.
+  </p>
 </section>
 
 <style lang="scss">
@@ -45,6 +52,46 @@ const Heading = `h${headingLevel}` as 'h1' | 'h2';
     margin-bottom: var(--spacing-md);
   }
 
+  // Google's spec: 12px · logo · 10px · text · 12px, Google Sans Medium 14/20, 1px inside stroke.
+  .google-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-google-stroke);
+    border-radius: var(--radius-pill);
+    background: var(--color-google-fill);
+    color: var(--color-google-text);
+    font-family: var(--font-google);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    cursor: pointer;
+    transition: box-shadow var(--transition-fast);
+
+    &:hover {
+      box-shadow: var(--shadow-sm);
+    }
+
+    &:focus-visible {
+      @include mx.focus-ring;
+    }
+
+    &:disabled {
+      cursor: progress;
+      opacity: 0.6;
+    }
+  }
+
+  // Google's 20px logo; the width follows the asset's aspect ratio so it is never stretched.
+  .google-button__logo {
+    flex: none;
+    width: auto;
+    height: 1.25rem;
+  }
+
   .login-card__error {
     margin: var(--spacing-sm) 0 0;
     padding: var(--spacing-xs) var(--spacing-sm);
@@ -52,5 +99,11 @@ const Heading = `h${headingLevel}` as 'h1' | 'h2';
     background: var(--color-danger-soft);
     color: var(--color-danger);
     font-size: 0.875rem;
+  }
+
+  .login-card__legal {
+    margin: var(--spacing-md) 0 0;
+    color: var(--color-text-subtle);
+    font-size: 0.8125rem;
   }
 </style>
