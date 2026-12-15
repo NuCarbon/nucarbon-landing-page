@@ -19,6 +19,11 @@ const sections = [
   { id: 'documentos', label: 'Documentos' },
 ];
 
+const photoCredits = project.species.filter(
+  (species): species is typeof species & { image: NonNullable<typeof species.image> } =>
+    Boolean(species.image),
+);
+
 const { latitude, longitude } = project.location;
 const MAP_SPAN_DEGREES = 0.03;
 const bbox = [
@@ -65,16 +70,42 @@ const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude
   <section id="especies">
     <h2>Espécies nativas</h2>
     {project.species.length ? (
-      <ul class="items" role="list">
+      <ul class="items items--species" role="list">
         {project.species.map((species) => (
-          <li class="item">
-            <strong>{species.name}</strong>
-            <em>{species.scientificName}</em>
+          <li class="item species">
+            {species.image && (
+              <img
+                class="species__photo"
+                src={species.image.url}
+                alt=""
+                width="160"
+                height="160"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+            <span class="species__names">
+              <strong>{species.name}</strong>
+              <em>{species.scientificName}</em>
+            </span>
           </li>
         ))}
       </ul>
     ) : (
       <p class="empty">Espécies ainda não informadas.</p>
+    )}
+    {photoCredits.length > 0 && (
+      <ul class="credits" role="list" aria-label="Créditos das fotos">
+        {photoCredits.map((species) => (
+          <li>
+            {species.name}:{' '}
+            <a href={species.image.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {species.image.credit}
+              <span class="visually-hidden"> (abre em nova aba)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     )}
   </section>
 
@@ -242,6 +273,42 @@ const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude
     p {
       font-size: 0.9375rem;
     }
+  }
+
+  .species {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+
+  .species__photo {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-round);
+    object-fit: cover;
+    background: var(--color-surface-muted);
+  }
+
+  .species__names {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+  }
+
+  .items--species {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  }
+
+  .credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-sm);
+    margin-top: var(--spacing-xs);
+    color: var(--color-text-subtle);
+    font-size: 0.75rem;
+    list-style: none;
   }
 
   .map {

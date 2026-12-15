@@ -166,14 +166,83 @@ const projects = [
         },
       ],
       species: [
-        { name: 'Lobo-guará', scientificName: 'Chrysocyon brachyurus' },
-        { name: 'Onça-parda', scientificName: 'Puma concolor' },
-        { name: 'Jaguatirica', scientificName: 'Leopardus pardalis' },
-        { name: 'Gato-maracajá', scientificName: 'Leopardus wiedii' },
-        { name: 'Bugio', scientificName: 'Alouatta guariba' },
-        { name: 'Sauá', scientificName: 'Callicebus nigrifrons' },
-        { name: 'Tucano-toco', scientificName: 'Ramphastos toco' },
-        { name: 'Papagaio-verdadeiro', scientificName: 'Amazona aestiva' },
+        {
+          name: 'Lobo-guará',
+          scientificName: 'Chrysocyon brachyurus',
+          image: {
+            url: '/projects/species/lobo-guara.jpg',
+            credit: 'Jonathan Wilkins, CC BY-SA 3.0',
+            sourceUrl: 'https://commons.wikimedia.org/wiki/File:Lobo_Guar%C3%A1_andando.jpg',
+          },
+        },
+        {
+          name: 'Onça-parda',
+          scientificName: 'Puma concolor',
+          image: {
+            url: '/projects/species/onca-parda.jpg',
+            credit: 'National Park Service, domínio público',
+            sourceUrl:
+              'https://commons.wikimedia.org/wiki/File:Mountain_Lion_in_Glacier_National_Park.jpg',
+          },
+        },
+        {
+          name: 'Jaguatirica',
+          scientificName: 'Leopardus pardalis',
+          image: {
+            url: '/projects/species/jaguatirica.jpg',
+            credit: 'Giles Laurent, CC BY-SA 4.0',
+            sourceUrl:
+              'https://commons.wikimedia.org/wiki/File:016_Ocelot_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg',
+          },
+        },
+        {
+          name: 'Gato-maracajá',
+          scientificName: 'Leopardus wiedii',
+          image: {
+            url: '/projects/species/gato-maracaja.jpg',
+            credit: 'Supreet Sahoo, CC BY-SA 4.0',
+            sourceUrl: 'https://commons.wikimedia.org/wiki/File:Margay_in_Costa_Rica.jpg',
+          },
+        },
+        {
+          name: 'Bugio',
+          scientificName: 'Alouatta guariba',
+          image: {
+            url: '/projects/species/bugio.jpg',
+            credit: 'Peter Schoen, CC BY-SA 2.0',
+            sourceUrl: 'https://commons.wikimedia.org/wiki/File:Brown_Howler_Monkey_6.jpg',
+          },
+        },
+        {
+          name: 'Sauá',
+          scientificName: 'Callicebus nigrifrons',
+          image: {
+            url: '/projects/species/saua.jpg',
+            credit: 'Claudio Marcio Lopes, CC BY 2.0',
+            sourceUrl:
+              'https://commons.wikimedia.org/wiki/File:Callicebus_nigrifrons_Minas_Gerais.jpg',
+          },
+        },
+        {
+          name: 'Tucano-toco',
+          scientificName: 'Ramphastos toco',
+          image: {
+            url: '/projects/species/tucano-toco.jpg',
+            credit: 'Giles Laurent, CC BY-SA 4.0',
+            sourceUrl:
+              'https://commons.wikimedia.org/wiki/File:006_Toco_toucan_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent_(cropped).jpg',
+          },
+        },
+        {
+          name: 'Papagaio-verdadeiro',
+          scientificName: 'Amazona aestiva',
+          image: {
+            url: '/projects/species/papagaio-verdadeiro.jpg',
+            credit: 'Charles J. Sharp, CC BY-SA 4.0',
+            sourceUrl:
+              'https://commons.wikimedia.org/wiki/File:Turquoise-fronted_amazon_(Amazona_aestiva)_older_adult.JPG',
+          },
+        },
       ],
       impacts: [
         {

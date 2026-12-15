@@ -77,7 +77,14 @@ function validateAuthor(data: Fields, path: string) {
 
 const PROJECT_LISTS: Record<string, (item: Fields) => boolean> = {
   gallery: (item) => isSafeUrl(item.url) && isText(item.alt),
-  species: (item) => isText(item.name) && isText(item.scientificName),
+  species: (item) =>
+    isText(item.name) &&
+    isText(item.scientificName) &&
+    (item.image === undefined ||
+      (isRecord(item.image) &&
+        isSafeUrl(item.image.url) &&
+        isText(item.image.credit) &&
+        isSafeUrl(item.image.sourceUrl))),
   impacts: (item) => isText(item.title) && isText(item.description),
   timeline: (item) => isText(item.label) && isText(item.description),
   documents: (item) => isText(item.title) && isSafeUrl(item.url),

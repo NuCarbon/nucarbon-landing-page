@@ -46,7 +46,12 @@ export interface Project {
   treesPlanted: number;
   carbonTonnes: number;
   participants: number;
-  species: { name: string; scientificName: string }[];
+  species: {
+    name: string;
+    scientificName: string;
+    /** Optional photo; `credit` (author, license) and `sourceUrl` satisfy its license. */
+    image?: { url: string; credit: string; sourceUrl: string };
+  }[];
   impacts: { title: string; description: string }[];
   timeline: { label: string; description: string }[];
   methodology: string;
