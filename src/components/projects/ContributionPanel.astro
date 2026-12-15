@@ -90,13 +90,19 @@ const initialQuantity = 1;
     </div>
   </dl>
 
+  <label class="panel__opt-out">
+    <input type="checkbox" data-hide-supporter />
+    <span>Não mostrar minha foto entre os apoiadores do projeto</span>
+  </label>
+
   <Button block size="lg" data-participate disabled>
     Participar deste projeto
   </Button>
   <p class="panel__error" data-contribution-error role="alert" hidden></p>
   <p class="panel__disclaimer">
     O apoio compensa a quantidade escolhida por 12 meses e gera um certificado com QR code de
-    validação. Pagamento por cartão ou Pix.
+    validação. Sem a opção acima, sua foto de perfil aparece entre os apoiadores do projeto.
+    Pagamento por cartão ou Pix. <a href="/privacidade">Privacidade</a>
   </p>
 </aside>
 
@@ -217,7 +223,7 @@ const initialQuantity = 1;
     color: var(--color-text);
 
     &:focus-visible {
-      border-color: var(--color-primary);
+      @include mx.field-focus-ring;
     }
 
     &[aria-invalid='true'] {
@@ -270,6 +276,26 @@ const initialQuantity = 1;
 
     dd {
       color: var(--color-primary-dark);
+    }
+  }
+
+  .panel__opt-out {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-sm);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0.05rem 0 0;
+      accent-color: var(--color-primary);
+      cursor: pointer;
     }
   }
 

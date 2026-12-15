@@ -61,6 +61,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
   const quantityInput = requireElement<HTMLInputElement>(panel, '[data-quantity]');
   const presets = requireElement<HTMLFieldSetElement>(panel, '[data-presets]');
   const participate = requireElement<HTMLButtonElement>(panel, '[data-participate]');
+  const hideSupporter = requireElement<HTMLInputElement>(panel, '[data-hide-supporter]');
   const error = requireElement(panel, '[data-contribution-error]');
   const option = (value: Selection) =>
     requireElement<HTMLInputElement>(presets, `input[value="${value}"]`);
@@ -159,7 +160,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
     const choice = currentChoice();
     if (!choice) return;
     error.hidden = true;
-    void continueToCheckout(choice.request);
+    void continueToCheckout({ ...choice.request, hideSupporter: hideSupporter.checked });
   });
 
   render();

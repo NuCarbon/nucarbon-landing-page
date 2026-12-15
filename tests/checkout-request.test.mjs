@@ -17,12 +17,13 @@ test('manual and percentage selections keep only the fields the server uses', ()
   assert.deepEqual(parseCheckoutRequest({ key, slug, mode: 'manual', trees: 3, createdAt: 1 }), {
     key,
     slug,
+    hideSupporter: false,
     mode: 'manual',
     trees: 3,
   });
   assert.deepEqual(
     parseCheckoutRequest({ key, slug, mode: 'percentage', percentage: 25, trees: 999 }),
-    { key, slug, mode: 'percentage', percentage: 25 },
+    { key, slug, hideSupporter: false, mode: 'percentage', percentage: 25 },
   );
   assert.equal(
     parseCheckoutRequest({ key, slug, mode: 'percentage', percentage: 100 }).percentage,
@@ -50,4 +51,12 @@ test('percentages and mudas must be offered values', () => {
     rejects({ key, slug, mode: 'percentage', percentage }, 'Invalid percentage');
   for (const trees of [0, -1, 1.5, 5001, NaN, '1', null, undefined])
     rejects({ key, slug, mode: 'manual', trees }, 'Invalid quantity');
+});
+
+test('the supporters opt-out is a boolean, off unless sent', () => {
+  const body = { key, slug, mode: 'manual', trees: 1 };
+  assert.equal(parseCheckoutRequest({ ...body, hideSupporter: true }).hideSupporter, true);
+  assert.equal(parseCheckoutRequest(body).hideSupporter, false);
+  for (const hideSupporter of ['true', 1, null])
+    rejects({ ...body, hideSupporter }, 'Invalid checkout');
 });

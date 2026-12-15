@@ -30,7 +30,7 @@ import { db } from './firebase.ts';
 import { HttpError } from './http.ts';
 import { isSlug, isUuid } from './ids.ts';
 import { readProjectBySlug, readUser } from './repository.ts';
-import type { CertificateDocument } from './schema.ts';
+import type { CertificateDocument, SupporterDocument } from './schema.ts';
 import { isRecord } from './schema.ts';
 import { stripe, type Stripe } from './stripe.ts';
 
@@ -59,13 +59,18 @@ interface OrderDocument {
   status: OrderStatus;
   stripeSessionId: string | null;
   certificateId: UUID | null;
+  /** The buyer's Google photo, shown among the project's supporters. Absent on older orders. */
+  photoUrl?: string | null;
+  /** The buyer opted out of the supporters' avatars. Absent (shown) on older orders. */
+  hideSupporter?: boolean;
   createdAt: Timestamp;
   expiresAt: Timestamp;
   paidAt?: Timestamp;
 }
 
-type ValidCheckoutRequest = CheckoutRequest &
-  ({ mode: 'manual'; trees: number } | { mode: 'percentage'; percentage: ContributionPercentage });
+type ValidCheckoutRequest = CheckoutRequest & { hideSupporter: boolean } & (
+    { mode: 'manual'; trees: number } | { mode: 'percentage'; percentage: ContributionPercentage }
+  );
 
 const orderRef = (id: string) => db().collection('orders').doc(id);
 const certificateRef = (id: string) => db().collection('certificates').doc(id);
@@ -80,16 +85,20 @@ export function parseCheckoutRequest(body: unknown): ValidCheckoutRequest {
   }
   const key = body.key;
   const slug = body.slug;
+  if (body.hideSupporter !== undefined && typeof body.hideSupporter !== 'boolean') {
+    throw new HttpError(400, 'Invalid checkout');
+  }
+  const hideSupporter = body.hideSupporter ?? false;
 
   if (body.mode === 'percentage') {
     if (!isContributionPercentage(body.percentage)) throw new HttpError(400, 'Invalid percentage');
-    return { key, slug, mode: 'percentage', percentage: body.percentage };
+    return { key, slug, hideSupporter, mode: 'percentage', percentage: body.percentage };
   }
   if (body.mode === 'manual') {
     if (typeof body.trees !== 'number' || !isValidTrees(body.trees)) {
       throw new HttpError(400, 'Invalid quantity');
     }
-    return { key, slug, mode: 'manual', trees: body.trees };
+    return { key, slug, hideSupporter, mode: 'manual', trees: body.trees };
   }
   throw new HttpError(400, 'Invalid checkout');
 }
@@ -160,6 +169,15 @@ async function createOrder(user: DecodedIdToken, request: ValidCheckoutRequest) 
   const order: OrderDocument = {
     ownerUid: user.uid,
     holderName: typeof user.name === 'string' ? user.name.trim() : '',
+    // Only HTTPS photos: the project document is validated on every read.
+    // Not even stored when the buyer opts out of the supporters' avatars.
+    photoUrl:
+      !request.hideSupporter &&
+      typeof user.picture === 'string' &&
+      /^https:\/\/\S+$/.test(user.picture)
+        ? user.picture
+        : null,
+    hideSupporter: request.hideSupporter,
     email: user.email ?? null,
     projectId: project.id,
     projectSlug: project.slug,
@@ -360,6 +378,18 @@ export async function applySessionUpdate(
         // Firestore transactions read before they write.
         const projectRef = db().collection('projects').doc(order.projectId);
         const project = await transaction.get(projectRef);
+        // An account that already holds a certificate of this project is not a new participant.
+        const returning =
+          order.ownerUid !== null &&
+          !(
+            await transaction.get(
+              db()
+                .collection('certificates')
+                .where('projectId', '==', order.projectId)
+                .where('ownerUid', '==', order.ownerUid)
+                .limit(1),
+            )
+          ).empty;
         const certificateId = randomUUID() as UUID;
         const paidAt = Timestamp.fromMillis(now);
         const certificate: CertificateDocument = {
@@ -380,9 +410,23 @@ export async function applySessionUpdate(
         };
         transaction.create(certificateRef(certificateId), certificate);
         transaction.update(ref, { status: 'paid', paidAt, certificateId });
-        // Counts toward the project's goal. A deleted project must not block the certificate.
+        // Counts toward the project's goal and supporters. A deleted project must not block
+        // the certificate.
         if (project.exists) {
-          transaction.update(projectRef, { treesSupported: FieldValue.increment(order.trees) });
+          const current: unknown = project.get('recentSupporters');
+          transaction.update(projectRef, {
+            treesSupported: FieldValue.increment(order.trees),
+            ...(returning ? {} : { participants: FieldValue.increment(1) }),
+            recentSupporters: withSupporter(
+              Array.isArray(current) ? current : [],
+              {
+                key: order.ownerUid ?? orderId,
+                photoUrl: order.photoUrl ?? null,
+                initial: certificate.holderName.trim().charAt(0).toLocaleUpperCase('pt-BR') || 'A',
+              },
+              order.hideSupporter === true,
+            ),
+          });
         }
         paidNow = true;
         return { ...order, status: 'paid', paidAt, certificateId };
@@ -391,6 +435,19 @@ export async function applySessionUpdate(
   });
   if (paidNow) await purgeProjectPages();
   return updated;
+}
+
+/**
+ * Puts `supporter` first in a project's latest-supporters list, once, keeping the newest 3.
+ * A `hidden` supporter (opted out) is removed instead: their latest choice wins.
+ */
+export function withSupporter(
+  current: readonly SupporterDocument[],
+  supporter: SupporterDocument,
+  hidden = false,
+): SupporterDocument[] {
+  const others = current.filter(({ key }) => key !== supporter.key);
+  return (hidden ? others : [supporter, ...others]).slice(0, 3);
 }
 
 /** Drops cached project pages so a payment's mudas show there at once. Best effort. */

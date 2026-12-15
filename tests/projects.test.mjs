@@ -4,6 +4,7 @@ import {
   PROJECTS_CACHE_TAG,
   projectCardView,
   setProjectsCacheHeaders,
+  treeGoalView,
   treesSupportedLabel,
 } from '../src/lib/projects.ts';
 
@@ -52,4 +53,24 @@ test('project pages carry the cache tag a payment purges', () => {
   const headers = new Headers();
   setProjectsCacheHeaders(headers, true);
   assert.equal(headers.get('Netlify-Cache-Tag'), PROJECTS_CACHE_TAG);
+});
+
+test('the goal view counts what is left and keeps counting past the goal', () => {
+  assert.equal(treeGoalView(project), null);
+  const partial = treeGoalView({ ...project, treeGoal: 2000, treesSupported: 10 });
+  assert.deepEqual(partial, {
+    current: '10',
+    goal: '2.000 mudas',
+    percent: '0,5%',
+    barPercent: 0.5,
+    note: 'Faltam 1.990 mudas para a meta.',
+  });
+  assert.equal(
+    treeGoalView({ ...project, treeGoal: 2000, treesSupported: 1999 }).note,
+    'Falta 1 muda para a meta.',
+  );
+  const exceeded = treeGoalView({ ...project, treeGoal: 2000, treesSupported: 2150 });
+  assert.equal(exceeded.percent, '107,5%');
+  assert.equal(exceeded.barPercent, 100);
+  assert.match(exceeded.note, /Meta atingida/);
 });

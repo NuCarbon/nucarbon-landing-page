@@ -9,18 +9,25 @@ import type {
   CommunityPost,
   Footprint,
   Project,
+  ProjectSupporter,
   UUID,
 } from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
+/** `key` (owner UID, or the order ID without one) de-duplicates supporters; it stays server-side. */
+export interface SupporterDocument extends ProjectSupporter {
+  key: string;
+}
+
 interface ProjectDocument extends Omit<
   Project,
-  'id' | 'location' | 'video' | 'treeGoal' | 'treesSupported'
+  'id' | 'location' | 'video' | 'treeGoal' | 'treesSupported' | 'supporters'
 > {
   location: GeoPoint;
   video?: Project['video'];
   treeGoal?: number | null;
   treesSupported?: number;
+  recentSupporters?: SupporterDocument[];
   createdAt: Timestamp;
 }
 interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
@@ -112,9 +119,24 @@ function validateProject(data: Fields, path: string) {
   for (const key of ['summary', 'description', 'municipality', 'state', 'methodology']) {
     ensure(isText(data[key]), path, key);
   }
-  for (const key of ['treesPlanted', 'carbonTonnes', 'participants']) {
-    ensure(isNonNegative(data[key]), path, key);
+  for (const key of ['treesPlanted', 'carbonTonnes']) {
+    ensure(data[key] === null || isNonNegative(data[key]), path, key);
   }
+  ensure(isCount(data.participants), path, 'participants');
+  const supporters = data.recentSupporters;
+  ensure(
+    supporters === undefined ||
+      (Array.isArray(supporters) &&
+        supporters.every(
+          (item) =>
+            isRecord(item) &&
+            isText(item.key) &&
+            isText(item.initial) &&
+            (item.photoUrl === null || isSafeUrl(item.photoUrl)),
+        )),
+    path,
+    'recentSupporters',
+  );
   ensure(
     data.treeGoal === undefined ||
       data.treeGoal === null ||
@@ -214,6 +236,10 @@ export function projectToJSON(id: string, data: unknown): Project {
     treesPlanted: project.treesPlanted,
     carbonTonnes: project.carbonTonnes,
     participants: project.participants,
+    supporters: (project.recentSupporters ?? []).map(({ photoUrl, initial }) => ({
+      photoUrl,
+      initial,
+    })),
     species: project.species,
     impacts: project.impacts,
     timeline: project.timeline,

@@ -169,8 +169,8 @@ export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
       return;
     }
 
-    const { key, slug, mode, percentage, trees } = intent;
-    const request: CheckoutRequest = { key, slug, mode, percentage, trees };
+    const { key, slug, mode, percentage, trees, hideSupporter } = intent;
+    const request: CheckoutRequest = { key, slug, mode, percentage, trees, hideSupporter };
     const { order, clientSecret } = await postJson<CheckoutSessionResponse>(
       '/api/checkouts',
       request,

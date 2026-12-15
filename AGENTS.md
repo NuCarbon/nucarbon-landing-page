@@ -217,9 +217,11 @@ one transaction creates missing docs and fills only absent fields (idempotent).
 - Payments: refunds do not revoke certificates yet (`status: 'revoked'` exists for that); guest
   checkout ("pay first, sign in after") and claiming by email are not built, although orders and
   certificates already allow a null `ownerUid`; a settled payment adds its mudas to the project's
-  `treesSupported` (the card's progress toward `treeGoal` and the page's "Árvores apoiadas") and
-  purges the `projects` CDN cache tag, but does not update `participants`; `treesPlanted` (planting
-  results) is stored but no longer shown.
+  `treesSupported` (the card's progress toward `treeGoal` and the page's "Árvores apoiadas"), counts
+  a new account in `participants`, puts it first in `recentSupporters` (photo or initial, shown
+  publicly from 3 supporters; the `key` stays server-side; the checkout's `hideSupporter`
+  opt-out counts the account but keeps or removes it from the avatars) and purges the `projects` CDN cache tag.
+  `treesPlanted`/`carbonTonnes` are null until measured (a legacy 0 also hides them).
 - Sandbox orders and certificates created before `nucarbon-homolog` existed are still in
   production's `orders`/`certificates` and verify like real ones; delete them before launch.
 - Seed copy still contains placeholders ("Projeto ilustrativo", "Município não informado").

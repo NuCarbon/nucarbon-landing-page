@@ -20,15 +20,31 @@ export const treesSupportedLabel = ({ treesSupported, treeGoal }: Project) =>
     ? `${formatInteger(treesSupported)} de ${formatInteger(treeGoal)} mudas`
     : formatSeedlings(treesSupported);
 
+/**
+ * Progress toward a project's goal of mudas; null without a goal. Contributions are never
+ * capped, so the count and percentage may pass the goal while the bar stops full.
+ */
+export function treeGoalView({ treeGoal, treesSupported }: Project) {
+  if (!treeGoal) return null;
+  const ratio = treesSupported / treeGoal;
+  const remaining = treeGoal - treesSupported;
+  return {
+    current: formatInteger(treesSupported),
+    goal: formatSeedlings(treeGoal),
+    percent: formatPercent(ratio),
+    barPercent: Math.min(Math.max(ratio, 0), 1) * 100,
+    note:
+      remaining > 0
+        ? `${remaining === 1 ? 'Falta' : 'Faltam'} ${formatSeedlings(remaining)} para a meta.`
+        : 'Meta atingida! Novas contribuições continuam bem-vindas.',
+  };
+}
+
 /** Display-ready card fields, shared by the server-rendered and client-filled ProjectCard. */
 export function projectCardView(project: Project) {
   const image = project.gallery[0];
-  const { treeGoal, treesSupported } = project;
-  // With a goal, the bar tracks mudas paid for; it fills at the goal while the count may pass it.
-  const progress = Math.min(
-    Math.max(treeGoal ? treesSupported / treeGoal : project.restorationProgress, 0),
-    1,
-  );
+  const goal = treeGoalView(project);
+  const restoration = Math.min(Math.max(project.restorationProgress, 0), 1);
 
   return {
     href: projectPath(project.slug),
@@ -38,9 +54,9 @@ export function projectCardView(project: Project) {
     summary: project.summary,
     area: formatHectares(project.areaHectares),
     status: statusLabels[project.status],
-    progressTitle: treeGoal ? 'Meta de mudas' : 'Progresso da restauração',
-    progressLabel: treeGoal ? treesSupportedLabel(project) : formatPercent(progress),
-    progressPercent: progress * 100,
+    progressTitle: goal ? 'Meta de mudas' : 'Progresso da restauração',
+    progressLabel: goal ? treesSupportedLabel(project) : formatPercent(restoration),
+    progressPercent: goal ? goal.barPercent : restoration * 100,
     image: image ? { url: image.url, alt: image.alt } : null,
   };
 }

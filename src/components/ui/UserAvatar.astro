@@ -1,11 +1,37 @@
 ---
-// Filled in the browser by scripts/user-display.ts (photo, or the name's initial).
-const size = 32;
+// Round avatar: the photo, or the name's initial. With `person` it is rendered on the server
+// (e.g. a project's supporters); without it scripts/user-display.ts fills the signed-in user's.
+import type { ProjectSupporter } from '../../types/app';
+
+interface Props {
+  person?: ProjectSupporter;
+  size?: number;
+}
+
+const { person, size = 32 } = Astro.props;
 ---
 
 <span class="user-avatar" style={`--avatar-size: ${size}px`} aria-hidden="true">
-  <img data-user-avatar alt="" width={size} height={size} referrerpolicy="no-referrer" hidden />
-  <span data-user-initial hidden></span>
+  {person ? (
+    person.photoUrl ? (
+      <img
+        src={person.photoUrl}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        decoding="async"
+        referrerpolicy="no-referrer"
+      />
+    ) : (
+      <span>{person.initial}</span>
+    )
+  ) : (
+    <>
+      <img data-user-avatar alt="" width={size} height={size} referrerpolicy="no-referrer" hidden />
+      <span data-user-initial hidden />
+    </>
+  )}
 </span>
 
 <style>

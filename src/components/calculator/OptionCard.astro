@@ -73,8 +73,12 @@ const {
       box-shadow var(--transition-fast);
 
     &:hover:not(:has(:disabled)) {
-      border-color: var(--color-border-strong);
       box-shadow: var(--shadow-card);
+    }
+
+    // Not on a selected card: its green border must win over the hover grey.
+    &:hover:not(:has(:disabled, :checked)) {
+      border-color: var(--color-border-strong);
     }
 
     &:has(:focus-visible) {

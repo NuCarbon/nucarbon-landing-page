@@ -63,6 +63,17 @@ const mail = `mailto:${contact.email}`;
         e, quando sua conta não tem nome, o nome informado no pagamento.
       </p>
 
+      <h3>Apoiadores do projeto</h3>
+      <p>
+        Depois de uma contribuição paga, a página pública do projeto pode mostrar a sua foto de
+        perfil do Google (ou, sem foto, a inicial do seu nome) entre os três apoiadores mais
+        recentes, junto com o número total de apoiadores. Seu nome e seu e-mail não aparecem. Para
+        não aparecer, marque “Não mostrar minha foto entre os apoiadores do projeto” ao contribuir:
+        sua contribuição entra apenas no total, sua foto nem é guardada no pedido e, se você já
+        aparecia, deixa de aparecer. Para sair depois, escreva para{' '}
+        <a href={mail}>{contact.email}</a>.
+      </p>
+
       <h3>Certificados</h3>
       <p>
         Cada contribuição paga gera um certificado com o nome do titular, o projeto e sua
@@ -126,11 +137,11 @@ const mail = `mailto:${contact.email}`;
       <h2>4. Dados da sua Conta Google</h2>
       <p>
         Usamos o nome, o e-mail, a foto e o identificador recebidos do Google somente para
-        autenticar você, mostrar seu nome e sua foto na sua conta, associar seus cálculos,
-        contribuições e certificados a você e emitir o certificado em seu nome. O e-mail também é
-        enviado à Stripe para preencher o pagamento e permitir o envio do comprovante. Não vendemos
-        esses dados, não os usamos para publicidade e não os usamos para treinar modelos de
-        inteligência artificial.
+        autenticar você, mostrar seu nome e sua foto na sua conta, mostrar sua foto entre os
+        apoiadores dos projetos que você apoiou, associar seus cálculos, contribuições e
+        certificados a você e emitir o certificado em seu nome. O e-mail também é enviado à Stripe
+        para preencher o pagamento e permitir o envio do comprovante. Não vendemos esses dados, não
+        os usamos para publicidade e não os usamos para treinar modelos de inteligência artificial.
       </p>
       <p>
         O uso e a transferência, para qualquer outro aplicativo, de informações recebidas das APIs

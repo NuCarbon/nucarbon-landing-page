@@ -18,6 +18,13 @@
   outline-offset: 2px;
 }
 
+/// Focus for bordered form fields: the ring covers the field's own border, so only one shows.
+@mixin field-focus-ring {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
 /// White card on the page background.
 @mixin surface($radius: var(--radius-lg)) {
   background: var(--color-surface);

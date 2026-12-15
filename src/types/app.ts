@@ -43,9 +43,13 @@ export interface Project {
   municipality: string;
   state: string;
   gallery: { url: string; alt: string }[];
-  treesPlanted: number;
-  carbonTonnes: number;
+  /** Measured results; null (or a legacy 0) until the project reports them. */
+  treesPlanted: number | null;
+  carbonTonnes: number | null;
+  /** Distinct accounts that paid for mudas; payments add to it. */
   participants: number;
+  /** The latest distinct supporters, newest first, at most 3. */
+  supporters: ProjectSupporter[];
   species: {
     name: string;
     scientificName: string;
@@ -62,6 +66,12 @@ export interface Project {
   treesSupported: number;
   /** Optional YouTube video shown in "Sobre"; absent on most stored projects. */
   video: { youtubeId: string; title: string } | null;
+}
+
+/** Shown publicly among a project's supporters: never a name, email or account ID. */
+export interface ProjectSupporter {
+  photoUrl: string | null;
+  initial: string;
 }
 
 export interface ImpactMetric {
@@ -124,6 +134,8 @@ export interface CheckoutRequest {
   mode: ContributionMode;
   percentage?: ContributionPercentage;
   trees?: number;
+  /** Opt-out: keep the buyer's photo out of the project's supporters (still counted). */
+  hideSupporter?: boolean;
 }
 
 export interface Order {

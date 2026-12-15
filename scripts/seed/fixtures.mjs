@@ -22,8 +22,9 @@ const at = (isoDate) => Timestamp.fromDate(new Date(isoDate));
 // Fields every launch project starts with until its owner publishes measured results.
 const unmeasured = {
   published: true,
-  treesPlanted: 0,
-  carbonTonnes: 0,
+  // Not measured yet: null hides the metric on the project page.
+  treesPlanted: null,
+  carbonTonnes: null,
   participants: 0,
   species: [],
   impacts: [],

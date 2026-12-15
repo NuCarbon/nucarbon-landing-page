@@ -71,6 +71,23 @@ test('public project serialization includes only explicit fields', () => {
   assert.equal(result.video, null, 'stored projects without a video expose null');
   assert.equal(result.treeGoal, null);
   assert.equal(result.treesSupported, 0);
+  assert.deepEqual(result.supporters, []);
+  const unmeasured = projectToJSON(projectId, {
+    ...project,
+    treesPlanted: null,
+    carbonTonnes: null,
+  });
+  assert.deepEqual([unmeasured.treesPlanted, unmeasured.carbonTonnes], [null, null]);
+  const supported = projectToJSON(projectId, {
+    ...project,
+    recentSupporters: [
+      { key: 'firebase-uid', photoUrl: 'https://lh3.googleusercontent.com/a/x', initial: 'M' },
+    ],
+  });
+  assert.deepEqual(supported.supporters, [
+    { photoUrl: 'https://lh3.googleusercontent.com/a/x', initial: 'M' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(supported), /firebase-uid/, 'supporter keys stay server-side');
   const goal = projectToJSON(projectId, { ...project, treeGoal: 2000, treesSupported: 3 });
   assert.deepEqual([goal.treeGoal, goal.treesSupported], [2000, 3]);
   const video = { youtubeId: 'STKZuLPBWUM', title: 'Vídeo do projeto' };
@@ -108,6 +125,10 @@ test('invalid IDs, fields, and unsafe URLs are rejected', () => {
     { video: { youtubeId: 'STKZuLPBWUM', title: ' ' } },
     { video: 'STKZuLPBWUM' },
     { treeGoal: 0 },
+    { treesPlanted: -1 },
+    { participants: 1.5 },
+    { recentSupporters: [{ photoUrl: null, initial: 'M' }] },
+    { recentSupporters: [{ key: 'uid', photoUrl: 'javascript:x', initial: 'M' }] },
     { treeGoal: 1.5 },
     { treesSupported: -1 },
     {

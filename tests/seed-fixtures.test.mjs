@@ -35,6 +35,8 @@ test('posts reference seeded authors and projects are published', () => {
     assert.ok(authorPaths.has(`authors/${data.authorId}`));
   for (const { data } of ofCollection('projects')) {
     assert.equal(data.published, true);
+    assert.equal(data.treesPlanted, null, 'unmeasured results are stored as null');
+    assert.equal(data.carbonTonnes, null);
   }
 });
 
