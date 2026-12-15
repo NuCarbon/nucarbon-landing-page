@@ -13,9 +13,14 @@ import type {
 } from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
-interface ProjectDocument extends Omit<Project, 'id' | 'location' | 'video'> {
+interface ProjectDocument extends Omit<
+  Project,
+  'id' | 'location' | 'video' | 'treeGoal' | 'treesSupported'
+> {
   location: GeoPoint;
   video?: Project['video'];
+  treeGoal?: number | null;
+  treesSupported?: number;
   createdAt: Timestamp;
 }
 interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
@@ -110,6 +115,14 @@ function validateProject(data: Fields, path: string) {
   for (const key of ['treesPlanted', 'carbonTonnes', 'participants']) {
     ensure(isNonNegative(data[key]), path, key);
   }
+  ensure(
+    data.treeGoal === undefined ||
+      data.treeGoal === null ||
+      (isCount(data.treeGoal) && data.treeGoal > 0),
+    path,
+    'treeGoal',
+  );
+  ensure(data.treesSupported === undefined || isCount(data.treesSupported), path, 'treesSupported');
   const { video } = data;
   ensure(
     video === undefined ||
@@ -206,6 +219,8 @@ export function projectToJSON(id: string, data: unknown): Project {
     timeline: project.timeline,
     methodology: project.methodology,
     documents: project.documents,
+    treeGoal: project.treeGoal ?? null,
+    treesSupported: project.treesSupported ?? 0,
     video: project.video ?? null,
   };
 }

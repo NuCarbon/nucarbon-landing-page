@@ -135,6 +135,7 @@ const projects = [
       // 22°50'13"S 46°55'58"W, as published by APAVIVA.
       location: new GeoPoint(-22.8369, -46.9328),
       areaHectares: 300,
+      treeGoal: 2000,
       // Conservation of a standing forest: no restoration progress is published.
       restorationProgress: 0,
       createdAt: at('2026-12-15T12:00:00Z'),

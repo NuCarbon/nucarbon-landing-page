@@ -1,12 +1,24 @@
 import type { Project } from '../types/app.ts';
-import { biomeLabels, formatHectares, formatPercent, formatPlace, statusLabels } from './format.ts';
+import {
+  biomeLabels,
+  formatHectares,
+  formatInteger,
+  formatPercent,
+  formatPlace,
+  statusLabels,
+} from './format.ts';
 
 export const projectPath = (slug: string) => `/projetos/${encodeURIComponent(slug)}`;
 
 /** Display-ready card fields, shared by the server-rendered and client-filled ProjectCard. */
 export function projectCardView(project: Project) {
-  const progress = Math.min(Math.max(project.restorationProgress, 0), 1);
   const image = project.gallery[0];
+  const { treeGoal, treesSupported } = project;
+  // With a goal, the bar tracks mudas paid for; it fills at the goal while the count may pass it.
+  const progress = Math.min(
+    Math.max(treeGoal ? treesSupported / treeGoal : project.restorationProgress, 0),
+    1,
+  );
 
   return {
     href: projectPath(project.slug),
@@ -16,7 +28,10 @@ export function projectCardView(project: Project) {
     summary: project.summary,
     area: formatHectares(project.areaHectares),
     status: statusLabels[project.status],
-    progressLabel: formatPercent(progress),
+    progressTitle: treeGoal ? 'Meta de mudas' : 'Progresso da restauração',
+    progressLabel: treeGoal
+      ? `${formatInteger(treesSupported)} de ${formatInteger(treeGoal)} mudas`
+      : formatPercent(progress),
     progressPercent: progress * 100,
     image: image ? { url: image.url, alt: image.alt } : null,
   };

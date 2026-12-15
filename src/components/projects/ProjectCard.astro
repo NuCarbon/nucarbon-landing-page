@@ -60,7 +60,7 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
     </dl>
 
     <div class="project-card__progress">
-      <span>Progresso da restauração</span>
+      <span data-project-progress-title>{view?.progressTitle}</span>
       <strong data-project-progress>{view?.progressLabel}</strong>
       <span class="project-card__bar" aria-hidden="true">
         <span

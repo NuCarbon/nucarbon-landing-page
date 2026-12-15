@@ -5,7 +5,7 @@
 // a later "pay first, sign in after" flow can attach them to an account. Today every order has an
 // owner: /api/checkouts requires sign-in.
 import { randomUUID } from 'node:crypto';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { certificateValidUntil } from '../lib/certificates.ts';
 import {
@@ -353,6 +353,9 @@ export async function applySessionUpdate(
         transaction.update(ref, { status: outcome });
         return { ...order, status: outcome };
       case 'paid': {
+        // Firestore transactions read before they write.
+        const projectRef = db().collection('projects').doc(order.projectId);
+        const project = await transaction.get(projectRef);
         const certificateId = randomUUID() as UUID;
         const paidAt = Timestamp.fromMillis(now);
         const certificate: CertificateDocument = {
@@ -373,6 +376,10 @@ export async function applySessionUpdate(
         };
         transaction.create(certificateRef(certificateId), certificate);
         transaction.update(ref, { status: 'paid', paidAt, certificateId });
+        // Counts toward the project's goal. A deleted project must not block the certificate.
+        if (project.exists) {
+          transaction.update(projectRef, { treesSupported: FieldValue.increment(order.trees) });
+        }
         return { ...order, status: 'paid', paidAt, certificateId };
       }
     }

@@ -69,6 +69,10 @@ test('public project serialization includes only explicit fields', () => {
   assert.equal('internalNote' in result, false);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
   assert.equal(result.video, null, 'stored projects without a video expose null');
+  assert.equal(result.treeGoal, null);
+  assert.equal(result.treesSupported, 0);
+  const goal = projectToJSON(projectId, { ...project, treeGoal: 2000, treesSupported: 3 });
+  assert.deepEqual([goal.treeGoal, goal.treesSupported], [2000, 3]);
   const video = { youtubeId: 'STKZuLPBWUM', title: 'Vídeo do projeto' };
   assert.deepEqual(projectToJSON(projectId, { ...project, video }).video, video);
   const species = [
@@ -103,6 +107,9 @@ test('invalid IDs, fields, and unsafe URLs are rejected', () => {
     { video: { youtubeId: 'https://youtu.be/x', title: 'Vídeo' } },
     { video: { youtubeId: 'STKZuLPBWUM', title: ' ' } },
     { video: 'STKZuLPBWUM' },
+    { treeGoal: 0 },
+    { treeGoal: 1.5 },
+    { treesSupported: -1 },
     {
       species: [
         {

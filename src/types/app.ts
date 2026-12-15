@@ -56,6 +56,10 @@ export interface Project {
   timeline: { label: string; description: string }[];
   methodology: string;
   documents: { title: string; url: string }[];
+  /** Mudas the project aims to fund; null when it has no goal. Contributions may exceed it. */
+  treeGoal: number | null;
+  /** Mudas paid for through checkout; payments add to it (0 when never stored). */
+  treesSupported: number;
   /** Optional YouTube video shown in "Sobre"; absent on most stored projects. */
   video: { youtubeId: string; title: string } | null;
 }

@@ -12,6 +12,7 @@ export function fillProjectCard(root: ParentNode, project: Project): void {
   setText(root, '[data-project-summary]', view.summary);
   setText(root, '[data-project-area]', view.area);
   setText(root, '[data-project-status]', view.status);
+  setText(root, '[data-project-progress-title]', view.progressTitle);
   setText(root, '[data-project-progress]', view.progressLabel);
   requireElement<HTMLAnchorElement>(root, '[data-project-link]').href = view.href;
   requireElement(root, '[data-project-progress-bar]').style.width = `${view.progressPercent}%`;
