@@ -5,6 +5,7 @@
 // a later "pay first, sign in after" flow can attach them to an account. Today every order has an
 // owner: /api/checkouts requires sign-in.
 import { randomUUID } from 'node:crypto';
+import { purgeCache } from '@netlify/functions';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { certificateValidUntil } from '../lib/certificates.ts';
@@ -17,6 +18,7 @@ import {
   type ContributionPercentage,
 } from '../lib/checkout/amount.ts';
 import { formatCo2e, formatTrees } from '../lib/format.ts';
+import { PROJECTS_CACHE_TAG } from '../lib/projects.ts';
 import type {
   CheckoutRequest,
   CheckoutSessionResponse,
@@ -334,8 +336,10 @@ export async function applySessionUpdate(
   const orderId = session.metadata?.orderId;
   if (!isUuid(orderId)) return null;
   const ref = orderRef(orderId);
+  let paidNow = false;
 
-  return db().runTransaction(async (transaction) => {
+  const updated = await db().runTransaction<OrderDocument | null>(async (transaction) => {
+    paidNow = false; // A retried transaction starts over.
     const snapshot = await transaction.get(ref);
     if (!snapshot.exists) return null;
     const order = snapshot.data() as OrderDocument;
@@ -380,8 +384,22 @@ export async function applySessionUpdate(
         if (project.exists) {
           transaction.update(projectRef, { treesSupported: FieldValue.increment(order.trees) });
         }
+        paidNow = true;
         return { ...order, status: 'paid', paidAt, certificateId };
       }
     }
   });
+  if (paidNow) await purgeProjectPages();
+  return updated;
+}
+
+/** Drops cached project pages so a payment's mudas show there at once. Best effort. */
+async function purgeProjectPages(): Promise<void> {
+  // Only Netlify's runtime has the token, and a CDN to purge.
+  if (!process.env.NETLIFY_PURGE_API_TOKEN) return;
+  try {
+    await purgeCache({ tags: [PROJECTS_CACHE_TAG] });
+  } catch (error) {
+    console.error('Unable to purge cached project pages', error);
+  }
 }

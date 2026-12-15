@@ -1,5 +1,6 @@
 ---
 import { formatCo2e, formatHectares, formatInteger } from '../../lib/format';
+import { treesSupportedLabel } from '../../lib/projects';
 import type { Project } from '../../types/app';
 
 interface Props {
@@ -14,7 +15,8 @@ const reported = (value: number, format: (value: number) => string) =>
 
 const metrics = [
   { label: 'Área do projeto', value: formatHectares(project.areaHectares) },
-  { label: 'Árvores plantadas', value: reported(project.treesPlanted, formatInteger) },
+  // Mudas paid for through checkout, as the dashboard counts them; zero is a real count here.
+  { label: 'Árvores apoiadas', value: treesSupportedLabel(project) },
   { label: 'Carbono estimado', value: reported(project.carbonTonnes, formatCo2e) },
   { label: 'Participantes', value: reported(project.participants, formatInteger) },
 ];
