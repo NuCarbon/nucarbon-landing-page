@@ -1,45 +1,29 @@
 // Contribution pricing shared by the project page (preview) and the checkout API (authoritative).
+// Contributions are counted in mudas (seedlings) at one price for every project.
+import { tonnesForTrees, treesForTonnes } from './trees.ts';
 
-/** Selectable tonnes of CO₂e per contribution, in steps of 0.01 t. */
-export const QUANTITY_TONNES = { min: 0.01, max: 1000, step: 0.01 } as const;
+/** Selectable mudas per contribution. */
+export const QUANTITY_TREES = { min: 1, max: 5000, step: 1 } as const;
 
-/** Stripe's minimum charge in BRL (R$ 0,50); smaller totals cannot be paid. */
-export const MIN_CHARGE_CENTS = 50;
-
-export const isChargeable = (totalCents: number) => totalCents >= MIN_CHARGE_CENTS;
+/** R$ 30,00 per muda, well above Stripe's R$ 0,50 BRL minimum. */
+export const PRICE_PER_TREE_CENTS = 3000;
 
 /** Shares of the annual footprint offered as presets. */
 export const CONTRIBUTION_PERCENTAGES = [25, 100] as const;
 export type ContributionPercentage = (typeof CONTRIBUTION_PERCENTAGES)[number];
 
 export type AmountInput =
-  | { mode: 'manual'; quantity: number }
+  | { mode: 'manual'; trees: number }
   | { mode: 'percentage'; percentage: ContributionPercentage; annualFootprint: number };
 
-const hasCentesimalPrecision = (value: number) =>
-  Math.abs(Math.round(value * 100) - value * 100) <= 1e-8;
+export const isValidTrees = (trees: number) =>
+  Number.isSafeInteger(trees) && trees >= QUANTITY_TREES.min && trees <= QUANTITY_TREES.max;
 
-export function isValidQuantity(quantity: number): boolean {
-  return (
-    Number.isFinite(quantity) &&
-    hasCentesimalPrecision(quantity) &&
-    quantity >= QUANTITY_TONNES.min &&
-    quantity <= QUANTITY_TONNES.max
-  );
-}
-
-/** Resolves the tonnes and the integer-cent total. Throws for any invalid input. */
-export function calculateAmount(input: AmountInput, pricePerTonneCents: number) {
-  if (!Number.isSafeInteger(pricePerTonneCents) || pricePerTonneCents <= 0) {
-    throw new Error('Invalid price');
-  }
-
-  let quantity: number;
+/** Resolves the mudas, their tonnes and the integer-cent total. Throws for any invalid input. */
+export function calculateAmount(input: AmountInput) {
+  let trees: number;
   if (input.mode === 'manual') {
-    quantity = input.quantity;
-    if (!Number.isFinite(quantity) || !hasCentesimalPrecision(quantity)) {
-      throw new Error('Invalid quantity');
-    }
+    trees = input.trees;
   } else {
     if (
       !CONTRIBUTION_PERCENTAGES.includes(input.percentage) ||
@@ -48,14 +32,13 @@ export function calculateAmount(input: AmountInput, pricePerTonneCents: number) 
     ) {
       throw new Error('Invalid footprint or percentage');
     }
-    quantity = Math.round(input.annualFootprint * input.percentage) / 100;
+    trees = treesForTonnes((input.annualFootprint * input.percentage) / 100);
   }
+  if (!isValidTrees(trees)) throw new Error('Quantity out of range');
 
-  if (quantity < QUANTITY_TONNES.min || quantity > QUANTITY_TONNES.max) {
-    throw new Error('Quantity out of range');
-  }
-  const totalCents = Math.round(quantity * pricePerTonneCents);
-  if (!Number.isSafeInteger(totalCents)) throw new Error('Invalid total');
-
-  return { quantityTonnes: quantity, totalCents };
+  return {
+    trees,
+    quantityTonnes: tonnesForTrees(trees),
+    totalCents: trees * PRICE_PER_TREE_CENTS,
+  };
 }

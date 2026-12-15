@@ -94,11 +94,6 @@ function validateProject(data: Fields, path: string) {
     path,
     'restorationProgress must be a 0-1 ratio',
   );
-  ensure(
-    isCount(data.pricePerTonneCents) && data.pricePerTonneCents > 0,
-    path,
-    'pricePerTonneCents',
-  );
   for (const key of ['summary', 'description', 'municipality', 'state', 'methodology']) {
     ensure(isText(data[key]), path, key);
   }
@@ -193,7 +188,6 @@ export function projectToJSON(id: string, data: unknown): Project {
     timeline: project.timeline,
     methodology: project.methodology,
     documents: project.documents,
-    pricePerTonneCents: project.pricePerTonneCents,
   };
 }
 

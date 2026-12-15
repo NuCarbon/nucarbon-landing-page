@@ -51,7 +51,6 @@ export interface Project {
   timeline: { label: string; description: string }[];
   methodology: string;
   documents: { title: string; url: string }[];
-  pricePerTonneCents: number;
 }
 
 export interface ImpactMetric {
@@ -107,13 +106,13 @@ export type ContributionMode = 'manual' | 'percentage';
  */
 export type OrderStatus = 'pending' | 'processing' | 'paid' | 'failed' | 'expired';
 
-/** Body of POST /api/checkouts. Quantity is ignored for percentage selections. */
+/** Body of POST /api/checkouts. `trees` (mudas) is ignored for percentage selections. */
 export interface CheckoutRequest {
   key: UUID; // Client-generated idempotency key; becomes the order ID.
   slug: string;
   mode: ContributionMode;
   percentage?: ContributionPercentage;
-  quantity?: number;
+  trees?: number;
 }
 
 export interface Order {
@@ -125,7 +124,7 @@ export interface Order {
   trees: number;
   mode: ContributionMode;
   percentage: ContributionPercentage | null;
-  pricePerTonneCents: number;
+  pricePerTreeCents: number;
   totalCents: number;
   status: OrderStatus;
   createdAt: number; // Unix milliseconds.

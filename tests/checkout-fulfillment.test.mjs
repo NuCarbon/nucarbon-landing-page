@@ -17,8 +17,8 @@ const order = {
   trees: 32,
   mode: 'percentage',
   percentage: 100,
-  pricePerTonneCents: 7500,
-  totalCents: 36000,
+  pricePerTreeCents: 3000,
+  totalCents: 96000,
   currency: 'brl',
   status: 'pending',
   stripeSessionId: 'cs_test_123',
@@ -30,7 +30,7 @@ const session = {
   id: 'cs_test_123',
   status: 'complete',
   payment_status: 'paid',
-  amount_total: 36000,
+  amount_total: 96000,
   currency: 'brl',
   metadata: { orderId },
 };
@@ -86,7 +86,7 @@ test('session parameters come from the stored order only', () => {
   const [item] = params.line_items;
   assert.equal(item.quantity, 1);
   assert.equal(item.price_data.currency, 'brl');
-  assert.equal(item.price_data.unit_amount, 36000);
+  assert.equal(item.price_data.unit_amount, 96000);
   assert.match(item.price_data.product_data.description, /32 árvores/);
   assert.deepEqual(sessionParams(orderId, order, 'https://nucarbon.com.br'), params);
   assert.equal(

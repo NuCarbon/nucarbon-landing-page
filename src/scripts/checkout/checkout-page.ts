@@ -84,7 +84,7 @@ export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
     setText(root, '[data-order-project]', order.projectName);
     setText(root, '[data-order-quantity]', formatCo2e(order.quantityTonnes));
     setText(root, '[data-order-trees]', formatTrees(order.trees));
-    setText(root, '[data-order-price]', formatMoney(order.pricePerTonneCents));
+    setText(root, '[data-order-price]', formatMoney(order.pricePerTreeCents));
     setText(root, '[data-order-total]', formatMoney(order.totalCents));
     orderBlock.hidden = false;
     back.href = projectPath(order.projectSlug);
@@ -169,8 +169,8 @@ export async function initializeCheckoutPage(root: HTMLElement): Promise<void> {
       return;
     }
 
-    const { key, slug, mode, percentage, quantity } = intent;
-    const request: CheckoutRequest = { key, slug, mode, percentage, quantity };
+    const { key, slug, mode, percentage, trees } = intent;
+    const request: CheckoutRequest = { key, slug, mode, percentage, trees };
     const { order, clientSecret } = await postJson<CheckoutSessionResponse>(
       '/api/checkouts',
       request,

@@ -10,13 +10,12 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 import { certificateValidUntil } from '../lib/certificates.ts';
 import {
   CONTRIBUTION_PERCENTAGES,
+  PRICE_PER_TREE_CENTS,
   calculateAmount,
-  isChargeable,
-  isValidQuantity,
+  isValidTrees,
   type AmountInput,
   type ContributionPercentage,
 } from '../lib/checkout/amount.ts';
-import { treesForTonnes } from '../lib/checkout/trees.ts';
 import { formatCo2e, formatTrees } from '../lib/format.ts';
 import type {
   CheckoutRequest,
@@ -52,7 +51,7 @@ interface OrderDocument {
   trees: number;
   mode: Order['mode'];
   percentage: ContributionPercentage | null;
-  pricePerTonneCents: number;
+  pricePerTreeCents: number;
   totalCents: number;
   currency: typeof CURRENCY;
   status: OrderStatus;
@@ -64,10 +63,7 @@ interface OrderDocument {
 }
 
 type ValidCheckoutRequest = CheckoutRequest &
-  (
-    | { mode: 'manual'; quantity: number }
-    | { mode: 'percentage'; percentage: ContributionPercentage }
-  );
+  ({ mode: 'manual'; trees: number } | { mode: 'percentage'; percentage: ContributionPercentage });
 
 const orderRef = (id: string) => db().collection('orders').doc(id);
 const certificateRef = (id: string) => db().collection('certificates').doc(id);
@@ -88,10 +84,10 @@ export function parseCheckoutRequest(body: unknown): ValidCheckoutRequest {
     return { key, slug, mode: 'percentage', percentage: body.percentage };
   }
   if (body.mode === 'manual') {
-    if (typeof body.quantity !== 'number' || !isValidQuantity(body.quantity)) {
+    if (typeof body.trees !== 'number' || !isValidTrees(body.trees)) {
       throw new HttpError(400, 'Invalid quantity');
     }
-    return { key, slug, mode: 'manual', quantity: body.quantity };
+    return { key, slug, mode: 'manual', trees: body.trees };
   }
   throw new HttpError(400, 'Invalid checkout');
 }
@@ -106,7 +102,7 @@ export function toOrder(id: string, order: OrderDocument): Order {
     trees: order.trees,
     mode: order.mode,
     percentage: order.percentage,
-    pricePerTonneCents: order.pricePerTonneCents,
+    pricePerTreeCents: order.pricePerTreeCents,
     totalCents: order.totalCents,
     status: order.status,
     createdAt: order.createdAt.toMillis(),
@@ -116,15 +112,11 @@ export function toOrder(id: string, order: OrderDocument): Order {
   };
 }
 
-/** The server resolves the price and the saved footprint; the client only picks an option. */
-async function resolveAmount(
-  uid: string,
-  request: ValidCheckoutRequest,
-  pricePerTonneCents: number,
-) {
+/** The server resolves the saved footprint; the client only picks an option. */
+async function resolveAmount(uid: string, request: ValidCheckoutRequest) {
   let input: AmountInput;
   if (request.mode === 'manual') {
-    input = { mode: 'manual', quantity: request.quantity };
+    input = { mode: 'manual', trees: request.trees };
   } else {
     const { footprint } = await readUser(uid);
     if (!footprint) throw new HttpError(400, 'Saved footprint required');
@@ -135,14 +127,11 @@ async function resolveAmount(
     };
   }
 
-  let amount: ReturnType<typeof calculateAmount>;
   try {
-    amount = calculateAmount(input, pricePerTonneCents);
+    return calculateAmount(input);
   } catch {
     throw new HttpError(400, 'Invalid quantity');
   }
-  if (!isChargeable(amount.totalCents)) throw new HttpError(400, 'Amount below minimum');
-  return amount;
 }
 
 /** Reads an order of `uid`; another account's order is reported as missing. */
@@ -163,7 +152,7 @@ async function createOrder(user: DecodedIdToken, request: ValidCheckoutRequest) 
 
   const project = await readProjectBySlug(request.slug);
   if (!project) throw new HttpError(404, 'Project not found');
-  const amount = await resolveAmount(user.uid, request, project.pricePerTonneCents);
+  const amount = await resolveAmount(user.uid, request);
 
   const now = Date.now();
   const order: OrderDocument = {
@@ -176,10 +165,10 @@ async function createOrder(user: DecodedIdToken, request: ValidCheckoutRequest) 
     municipality: project.municipality,
     state: project.state,
     quantityTonnes: amount.quantityTonnes,
-    trees: treesForTonnes(amount.quantityTonnes),
+    trees: amount.trees,
     mode: request.mode,
     percentage: request.mode === 'percentage' ? request.percentage : null,
-    pricePerTonneCents: project.pricePerTonneCents,
+    pricePerTreeCents: PRICE_PER_TREE_CENTS,
     totalCents: amount.totalCents,
     currency: CURRENCY,
     status: 'pending',

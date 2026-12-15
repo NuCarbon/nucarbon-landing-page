@@ -2,14 +2,11 @@
 import { calculateFootprint } from '../../lib/calculator/calculate';
 import {
   CONTRIBUTION_PERCENTAGES,
-  MIN_CHARGE_CENTS,
   calculateAmount,
-  isChargeable,
   type AmountInput,
   type ContributionPercentage,
 } from '../../lib/checkout/amount';
-import { treesForTonnes } from '../../lib/checkout/trees';
-import { formatCo2e, formatMoney, formatTonnes, formatTrees } from '../../lib/format';
+import { formatCo2e, formatMoney, formatSeedlings } from '../../lib/format';
 import type { CalculatorResultResponse, CheckoutRequest } from '../../types/app';
 import { getJson } from '../api';
 import { currentUser, loginUrl } from '../auth';
@@ -35,24 +32,25 @@ async function readFootprint(): Promise<number | null> {
   }
 }
 
-function tryCalculateAmount(input: AmountInput, price: number): Amount | null {
+function tryCalculateAmount(input: AmountInput): Amount | null {
   try {
-    return calculateAmount(input, price);
+    return calculateAmount(input);
   } catch {
     return null;
   }
 }
 
 /** Presets within the quantity limits, e.g. 100% of a very large footprint is left out. */
-function presetAmounts(footprint: number | null, price: number) {
+function presetAmounts(footprint: number | null) {
   const amounts = new Map<ContributionPercentage, Amount>();
   if (footprint === null || footprint <= 0) return amounts;
 
   for (const percentage of CONTRIBUTION_PERCENTAGES) {
-    const amount = tryCalculateAmount(
-      { mode: 'percentage', percentage, annualFootprint: footprint },
-      price,
-    );
+    const amount = tryCalculateAmount({
+      mode: 'percentage',
+      percentage,
+      annualFootprint: footprint,
+    });
     if (amount) amounts.set(percentage, amount);
   }
   return amounts;
@@ -60,18 +58,15 @@ function presetAmounts(footprint: number | null, price: number) {
 
 export async function initializeContributionPanel(panel: HTMLElement): Promise<void> {
   const slug = panel.dataset.slug ?? '';
-  const price = Number(panel.dataset.price);
   const quantityInput = requireElement<HTMLInputElement>(panel, '[data-quantity]');
   const presets = requireElement<HTMLFieldSetElement>(panel, '[data-presets]');
   const participate = requireElement<HTMLButtonElement>(panel, '[data-participate]');
   const error = requireElement(panel, '[data-contribution-error]');
-  const minimum = requireElement(panel, '[data-minimum-note]');
-  minimum.textContent = `O valor mínimo para pagamento é ${formatMoney(MIN_CHARGE_CENTS)}.`;
   const option = (value: Selection) =>
     requireElement<HTMLInputElement>(presets, `input[value="${value}"]`);
 
   const footprint = await readFootprint();
-  const amounts = presetAmounts(footprint, price);
+  const amounts = presetAmounts(footprint);
 
   for (const percentage of CONTRIBUTION_PERCENTAGES) {
     const amount = amounts.get(percentage);
@@ -80,7 +75,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
       setText(
         presets,
         `[data-preset-label="${percentage}"]`,
-        `${percentage}% (${formatTonnes(amount.quantityTonnes)} t)`,
+        `${percentage}% (${formatSeedlings(amount.trees)})`,
       );
     }
   }
@@ -104,31 +99,25 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
         ? { amount, request: { slug, mode: 'percentage', percentage: selection } }
         : null;
     }
-    const quantity = quantityInput.valueAsNumber;
-    const amount = tryCalculateAmount({ mode: 'manual', quantity }, price);
-    return amount ? { amount, request: { slug, mode: 'manual', quantity } } : null;
+    const trees = quantityInput.valueAsNumber;
+    const amount = tryCalculateAmount({ mode: 'manual', trees });
+    return amount ? { amount, request: { slug, mode: 'manual', trees } } : null;
   }
 
   function render(): void {
     const choice = currentChoice();
     if (choice && selection !== 'custom') {
-      quantityInput.value = String(choice.amount.quantityTonnes);
+      quantityInput.value = String(choice.amount.trees);
     }
     quantityInput.setAttribute('aria-invalid', String(!choice));
+    setText(panel, '[data-selected-trees]', choice ? formatSeedlings(choice.amount.trees) : '—');
     setText(
       panel,
-      '[data-selected-quantity]',
+      '[data-selected-tonnes]',
       choice ? formatCo2e(choice.amount.quantityTonnes) : '—',
     );
-    setText(
-      panel,
-      '[data-selected-trees]',
-      choice ? formatTrees(treesForTonnes(choice.amount.quantityTonnes)) : '—',
-    );
     setText(panel, '[data-total]', choice ? formatMoney(choice.amount.totalCents) : '—');
-    const chargeable = choice ? isChargeable(choice.amount.totalCents) : true;
-    minimum.hidden = chargeable;
-    participate.disabled = !choice || !chargeable;
+    participate.disabled = !choice;
   }
 
   function showError(cause: unknown): void {
@@ -168,7 +157,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
 
   participate.addEventListener('click', () => {
     const choice = currentChoice();
-    if (!choice || !isChargeable(choice.amount.totalCents)) return;
+    if (!choice) return;
     error.hidden = true;
     void continueToCheckout(choice.request);
   });

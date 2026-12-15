@@ -8,7 +8,7 @@ const ofCollection = (collection) =>
   fixtures.filter(({ path }) => path.startsWith(`${collection}/`));
 
 test('every fixture is a valid document', () => {
-  assert.equal(ofCollection('projects').length, 3);
+  assert.equal(ofCollection('projects').length, 4);
   assert.equal(ofCollection('authors').length, 2);
   assert.equal(ofCollection('posts').length, 2);
   for (const { path, data } of fixtures) validateDocument(path, data);
@@ -24,6 +24,7 @@ test('fixture IDs, paths and project slugs are unique', () => {
   assert.deepEqual(slugs.sort(), [
     'corredores-mata-atlantica',
     'guardioes-cerrado-nascentes',
+    'mata-ribeirao-cachoeira',
     'vale-do-paraiba',
   ]);
 });
@@ -34,7 +35,6 @@ test('posts reference seeded authors and projects are published', () => {
     assert.ok(authorPaths.has(`authors/${data.authorId}`));
   for (const { data } of ofCollection('projects')) {
     assert.equal(data.published, true);
-    assert.equal(data.pricePerTonneCents, 7500);
   }
 });
 

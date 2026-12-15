@@ -44,7 +44,6 @@ const project = {
   timeline: [],
   methodology: 'Método registrado',
   documents: [],
-  pricePerTonneCents: 7500,
 };
 const post = {
   authorId,
@@ -85,7 +84,6 @@ test('invalid IDs, fields, and unsafe URLs are rejected', () => {
     { status: 'Monitoramento' },
     { createdAt: 'yesterday' },
     { slug: undefined },
-    { pricePerTonneCents: 0 },
     { gallery: [{ url: 'javascript:alert(1)', alt: 'bad' }] },
   ])
     assert.throws(() => validateDocument(`projects/${projectId}`, { ...project, ...patch }));

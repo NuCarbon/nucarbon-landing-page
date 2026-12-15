@@ -10,7 +10,7 @@ import {
   supportSummary,
 } from '../src/lib/certificates.ts';
 import { coefficients } from '../src/lib/calculator/coefficients.ts';
-import { treesForTonnes } from '../src/lib/checkout/trees.ts';
+import { tonnesForTrees, treesForTonnes } from '../src/lib/checkout/trees.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.UTC(2026, 10, 6);
@@ -45,6 +45,12 @@ test('trees are the tonnes over the yearly absorption of one tree, rounded up', 
   assert.equal(treesForTonnes(4.8), 32);
   assert.equal(treesForTonnes(0.01), 1);
   for (const invalid of [0, -1, NaN, Infinity]) assert.equal(treesForTonnes(invalid), 0);
+});
+
+test('mudas convert back to the tonnes they absorb in a year', () => {
+  assert.equal(tonnesForTrees(1), 0.15);
+  assert.equal(tonnesForTrees(3), 0.45, 'no float drift');
+  assert.equal(tonnesForTrees(32), 4.8);
 });
 
 test('a certificate counts for exactly 365 days and never once revoked', () => {

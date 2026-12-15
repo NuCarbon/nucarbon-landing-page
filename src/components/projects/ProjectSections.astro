@@ -48,7 +48,9 @@ const mapUrl = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude
 <div class="sections">
   <section id="sobre">
     <h2>Sobre o projeto</h2>
-    <p>{project.description}</p>
+    {project.description.split(/\n\s*\n/).map((paragraph) => (
+      <p>{paragraph}</p>
+    ))}
   </section>
 
   <section id="especies">

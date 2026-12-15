@@ -14,12 +14,14 @@ const rejects = (body, message) =>
   );
 
 test('manual and percentage selections keep only the fields the server uses', () => {
+  assert.deepEqual(parseCheckoutRequest({ key, slug, mode: 'manual', trees: 3, createdAt: 1 }), {
+    key,
+    slug,
+    mode: 'manual',
+    trees: 3,
+  });
   assert.deepEqual(
-    parseCheckoutRequest({ key, slug, mode: 'manual', quantity: 0.29, createdAt: 1 }),
-    { key, slug, mode: 'manual', quantity: 0.29 },
-  );
-  assert.deepEqual(
-    parseCheckoutRequest({ key, slug, mode: 'percentage', percentage: 25, quantity: 999 }),
+    parseCheckoutRequest({ key, slug, mode: 'percentage', percentage: 25, trees: 999 }),
     { key, slug, mode: 'percentage', percentage: 25 },
   );
   assert.equal(
@@ -33,19 +35,19 @@ test('malformed keys, slugs and modes are rejected', () => {
     null,
     [],
     'checkout',
-    { slug, mode: 'manual', quantity: 1 },
-    { key: 'not-a-uuid', slug, mode: 'manual', quantity: 1 },
-    { key, slug: '../admin', mode: 'manual', quantity: 1 },
-    { key, slug: 'Mata Atlântica', mode: 'manual', quantity: 1 },
-    { key, slug, mode: 'free', quantity: 1 },
+    { slug, mode: 'manual', trees: 1 },
+    { key: 'not-a-uuid', slug, mode: 'manual', trees: 1 },
+    { key, slug: '../admin', mode: 'manual', trees: 1 },
+    { key, slug: 'Mata Atlântica', mode: 'manual', trees: 1 },
+    { key, slug, mode: 'free', trees: 1 },
     { key, slug },
   ])
     rejects(body, 'Invalid checkout');
 });
 
-test('percentages and quantities must be offered values', () => {
+test('percentages and mudas must be offered values', () => {
   for (const percentage of [50, '25', 0, null, undefined])
     rejects({ key, slug, mode: 'percentage', percentage }, 'Invalid percentage');
-  for (const quantity of [0, -1, 0.001, 1000.01, NaN, '1', null, undefined])
-    rejects({ key, slug, mode: 'manual', quantity }, 'Invalid quantity');
+  for (const trees of [0, -1, 1.5, 5001, NaN, '1', null, undefined])
+    rejects({ key, slug, mode: 'manual', trees }, 'Invalid quantity');
 });
