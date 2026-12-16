@@ -2,6 +2,7 @@
 // Contribution form. Prices are previews: the checkout API recomputes the amount.
 // scripts/projects/contribution-panel.ts adds the footprint presets and enables the button.
 import Button from '../ui/Button.astro';
+import Skeleton from '../ui/Skeleton.astro';
 import {
   CONTRIBUTION_PERCENTAGES,
   PRICE_PER_TREE_CENTS,
@@ -31,6 +32,18 @@ const initialQuantity = 1;
   <h2 id="contribution-title" class="panel__title">
     Apoie este projeto
   </h2>
+  <!-- Placeholder for the footprint note and presets; the script removes it once the footprint is known. -->
+  <div class="panel__loading" data-footprint-loading role="status">
+    <span class="visually-hidden">Carregando sua pegada de carbono…</span>
+    <Skeleton height="2.75rem" radius="var(--radius-sm)" />
+    <Skeleton width="10rem" height="1.125rem" />
+    <div class="panel__loading-presets">
+      {[0, 1, 2].map(() => (
+        <Skeleton height="3.25rem" radius="var(--radius-md)" />
+      ))}
+    </div>
+  </div>
+
   <p class="panel__footprint" data-footprint-note hidden></p>
 
   <fieldset class="presets" data-presets hidden>
@@ -136,6 +149,18 @@ const initialQuantity = 1;
   .panel__title {
     margin-bottom: var(--spacing-2xs);
     font-size: 1.375rem;
+  }
+
+  .panel__loading {
+    display: grid;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .panel__loading-presets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--spacing-xs);
   }
 
   .panel__footprint {

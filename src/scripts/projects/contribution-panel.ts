@@ -67,6 +67,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
     requireElement<HTMLInputElement>(presets, `input[value="${value}"]`);
 
   const footprint = await readFootprint();
+  requireElement(panel, '[data-footprint-loading]').remove();
   const amounts = presetAmounts(footprint);
 
   for (const percentage of CONTRIBUTION_PERCENTAGES) {
