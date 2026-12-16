@@ -2,9 +2,13 @@
 // Contribution form. Prices are previews: the checkout API recomputes the amount.
 // scripts/projects/contribution-panel.ts adds the footprint presets and enables the button.
 import Button from '../ui/Button.astro';
-import { CONTRIBUTION_PERCENTAGES, QUANTITY_TONNES } from '../../lib/checkout/amount';
-import { treesForTonnes } from '../../lib/checkout/trees';
-import { formatCo2e, formatMoney, formatTonnes, formatTrees } from '../../lib/format';
+import {
+  CONTRIBUTION_PERCENTAGES,
+  PRICE_PER_TREE_CENTS,
+  QUANTITY_TREES,
+} from '../../lib/checkout/amount';
+import { tonnesForTrees } from '../../lib/checkout/trees';
+import { formatCo2e, formatInteger, formatMoney, formatSeedlings } from '../../lib/format';
 import { projectPath } from '../../lib/projects';
 import type { Project } from '../../types/app';
 
@@ -13,7 +17,6 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const price = project.pricePerTonneCents;
 const calculatorHref = `/calculadora?returnTo=${encodeURIComponent(projectPath(project.slug))}`;
 // Shown until the script knows the visitor's footprint.
 const initialQuantity = 1;
@@ -24,7 +27,6 @@ const initialQuantity = 1;
   aria-labelledby="contribution-title"
   data-contribution
   data-slug={project.slug}
-  data-price={price}
 >
   <h2 id="contribution-title" class="panel__title">
     Apoie este projeto
@@ -50,52 +52,57 @@ const initialQuantity = 1;
   </fieldset>
 
   <label class="panel__label" for="contribution-quantity">
-    Quantidade em toneladas de CO₂e
+    Quantidade de mudas
   </label>
   <input
     id="contribution-quantity"
     class="panel__input"
     data-quantity
     type="number"
-    inputmode="decimal"
-    min={QUANTITY_TONNES.min}
-    max={QUANTITY_TONNES.max}
-    step={QUANTITY_TONNES.step}
+    inputmode="numeric"
+    min={QUANTITY_TREES.min}
+    max={QUANTITY_TREES.max}
+    step={QUANTITY_TREES.step}
     value={initialQuantity}
     aria-describedby="contribution-quantity-hint"
   />
   <p id="contribution-quantity-hint" class="panel__hint">
-    De {formatTonnes(QUANTITY_TONNES.min)} a {formatTonnes(QUANTITY_TONNES.max)} t.
+    De {formatInteger(QUANTITY_TREES.min)} a {formatInteger(QUANTITY_TREES.max)} mudas.
     <a href={calculatorHref}>Calcular minha pegada</a> (opcional)
   </p>
 
   <dl class="panel__summary">
     <div>
-      <dt>Valor por tCO₂e</dt>
-      <dd>{formatMoney(price)}</dd>
+      <dt>Valor por muda</dt>
+      <dd>{formatMoney(PRICE_PER_TREE_CENTS)}</dd>
     </div>
     <div>
-      <dt>Quantidade selecionada</dt>
-      <dd data-selected-quantity>{formatCo2e(initialQuantity)}</dd>
+      <dt>Mudas selecionadas</dt>
+      <dd data-selected-trees>{formatSeedlings(initialQuantity)}</dd>
     </div>
     <div>
       <dt>Equivalente a</dt>
-      <dd data-selected-trees>{formatTrees(treesForTonnes(initialQuantity))}</dd>
+      <dd data-selected-tonnes>{formatCo2e(tonnesForTrees(initialQuantity))}</dd>
     </div>
     <div class="panel__total">
       <dt>Total estimado</dt>
-      <dd data-total>{formatMoney(initialQuantity * price)}</dd>
+      <dd data-total>{formatMoney(initialQuantity * PRICE_PER_TREE_CENTS)}</dd>
     </div>
   </dl>
+
+  <label class="panel__opt-out">
+    <input type="checkbox" data-hide-supporter />
+    <span>Não mostrar minha foto entre os apoiadores do projeto</span>
+  </label>
 
   <Button block size="lg" data-participate disabled>
     Participar deste projeto
   </Button>
-  <p class="panel__hint" data-minimum-note role="status" hidden></p>
   <p class="panel__error" data-contribution-error role="alert" hidden></p>
   <p class="panel__disclaimer">
     O apoio compensa a quantidade escolhida por 12 meses e gera um certificado com QR code de
-    validação. Pagamento por cartão ou Pix.
+    validação. Sem a opção acima, sua foto de perfil aparece entre os apoiadores do projeto.
+    Pagamento por cartão ou Pix. <a href="/privacidade">Privacidade</a>
   </p>
 </aside>
 
@@ -216,7 +223,7 @@ const initialQuantity = 1;
     color: var(--color-text);
 
     &:focus-visible {
-      border-color: var(--color-primary);
+      @include mx.field-focus-ring;
     }
 
     &[aria-invalid='true'] {
@@ -269,6 +276,26 @@ const initialQuantity = 1;
 
     dd {
       color: var(--color-primary-dark);
+    }
+  }
+
+  .panel__opt-out {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-sm);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0;
+      accent-color: var(--color-primary);
+      cursor: pointer;
     }
   }
 

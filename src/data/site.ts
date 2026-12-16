@@ -34,6 +34,7 @@ export const footerNav: NavLink[] = [
   { label: 'Como funciona a calculadora', href: '/calculadora/como-funciona' },
   { label: 'Dúvidas', href: '/#faq' },
   { label: 'Contato', href: '/#contato' },
+  { label: 'Política de Privacidade', href: '/privacidade' },
 ];
 
 export const solutionNav: NavLink[] = [

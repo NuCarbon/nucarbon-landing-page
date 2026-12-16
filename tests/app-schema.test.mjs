@@ -44,7 +44,6 @@ const project = {
   timeline: [],
   methodology: 'Método registrado',
   documents: [],
-  pricePerTonneCents: 7500,
 };
 const post = {
   authorId,
@@ -69,6 +68,42 @@ test('public project serialization includes only explicit fields', () => {
   assert.equal(result.restorationProgress, 0.65);
   assert.equal('internalNote' in result, false);
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result);
+  assert.equal(result.video, null, 'stored projects without a video expose null');
+  assert.equal(result.treeGoal, null);
+  assert.equal(result.treesSupported, 0);
+  assert.deepEqual(result.supporters, []);
+  const unmeasured = projectToJSON(projectId, {
+    ...project,
+    treesPlanted: null,
+    carbonTonnes: null,
+  });
+  assert.deepEqual([unmeasured.treesPlanted, unmeasured.carbonTonnes], [null, null]);
+  const supported = projectToJSON(projectId, {
+    ...project,
+    recentSupporters: [
+      { key: 'firebase-uid', photoUrl: 'https://lh3.googleusercontent.com/a/x', initial: 'M' },
+    ],
+  });
+  assert.deepEqual(supported.supporters, [
+    { photoUrl: 'https://lh3.googleusercontent.com/a/x', initial: 'M' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(supported), /firebase-uid/, 'supporter keys stay server-side');
+  const goal = projectToJSON(projectId, { ...project, treeGoal: 2000, treesSupported: 3 });
+  assert.deepEqual([goal.treeGoal, goal.treesSupported], [2000, 3]);
+  const video = { youtubeId: 'STKZuLPBWUM', title: 'Vídeo do projeto' };
+  assert.deepEqual(projectToJSON(projectId, { ...project, video }).video, video);
+  const species = [
+    {
+      name: 'Bugio',
+      scientificName: 'Alouatta guariba',
+      image: {
+        url: '/projects/species/bugio.jpg',
+        credit: 'Autor, CC BY 2.0',
+        sourceUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
+      },
+    },
+  ];
+  assert.deepEqual(projectToJSON(projectId, { ...project, species }).species, species);
   const serialized = postToJSON(postId, post, { id: authorId, displayName: 'Autor' });
   assert.equal(serialized.createdAt, post.createdAt.toMillis());
 });
@@ -85,8 +120,35 @@ test('invalid IDs, fields, and unsafe URLs are rejected', () => {
     { status: 'Monitoramento' },
     { createdAt: 'yesterday' },
     { slug: undefined },
-    { pricePerTonneCents: 0 },
     { gallery: [{ url: 'javascript:alert(1)', alt: 'bad' }] },
+    { video: { youtubeId: 'https://youtu.be/x', title: 'Vídeo' } },
+    { video: { youtubeId: 'STKZuLPBWUM', title: ' ' } },
+    { video: 'STKZuLPBWUM' },
+    { treeGoal: 0 },
+    { treesPlanted: -1 },
+    { participants: 1.5 },
+    { recentSupporters: [{ photoUrl: null, initial: 'M' }] },
+    { recentSupporters: [{ key: 'uid', photoUrl: 'javascript:x', initial: 'M' }] },
+    { treeGoal: 1.5 },
+    { treesSupported: -1 },
+    {
+      species: [
+        {
+          name: 'Bugio',
+          scientificName: 'Alouatta guariba',
+          image: { url: 'javascript:x', credit: 'A', sourceUrl: '/a' },
+        },
+      ],
+    },
+    {
+      species: [
+        {
+          name: 'Bugio',
+          scientificName: 'Alouatta guariba',
+          image: { url: '/a.jpg', sourceUrl: '/a' },
+        },
+      ],
+    },
   ])
     assert.throws(() => validateDocument(`projects/${projectId}`, { ...project, ...patch }));
   assert.throws(() => validateDocument(`posts/${postId}`, { ...post, commentCount: 1.5 }));

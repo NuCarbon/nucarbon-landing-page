@@ -43,15 +43,35 @@ export interface Project {
   municipality: string;
   state: string;
   gallery: { url: string; alt: string }[];
-  treesPlanted: number;
-  carbonTonnes: number;
+  /** Measured results; null (or a legacy 0) until the project reports them. */
+  treesPlanted: number | null;
+  carbonTonnes: number | null;
+  /** Distinct accounts that paid for mudas; payments add to it. */
   participants: number;
-  species: { name: string; scientificName: string }[];
+  /** The latest distinct supporters, newest first, at most 3. */
+  supporters: ProjectSupporter[];
+  species: {
+    name: string;
+    scientificName: string;
+    /** Optional photo; `credit` (author, license) and `sourceUrl` satisfy its license. */
+    image?: { url: string; credit: string; sourceUrl: string };
+  }[];
   impacts: { title: string; description: string }[];
   timeline: { label: string; description: string }[];
   methodology: string;
   documents: { title: string; url: string }[];
-  pricePerTonneCents: number;
+  /** Mudas the project aims to fund; null when it has no goal. Contributions may exceed it. */
+  treeGoal: number | null;
+  /** Mudas paid for through checkout; payments add to it (0 when never stored). */
+  treesSupported: number;
+  /** Optional YouTube video shown in "Sobre"; absent on most stored projects. */
+  video: { youtubeId: string; title: string } | null;
+}
+
+/** Shown publicly among a project's supporters: never a name, email or account ID. */
+export interface ProjectSupporter {
+  photoUrl: string | null;
+  initial: string;
 }
 
 export interface ImpactMetric {
@@ -107,13 +127,15 @@ export type ContributionMode = 'manual' | 'percentage';
  */
 export type OrderStatus = 'pending' | 'processing' | 'paid' | 'failed' | 'expired';
 
-/** Body of POST /api/checkouts. Quantity is ignored for percentage selections. */
+/** Body of POST /api/checkouts. `trees` (mudas) is ignored for percentage selections. */
 export interface CheckoutRequest {
   key: UUID; // Client-generated idempotency key; becomes the order ID.
   slug: string;
   mode: ContributionMode;
   percentage?: ContributionPercentage;
-  quantity?: number;
+  trees?: number;
+  /** Opt-out: keep the buyer's photo out of the project's supporters (still counted). */
+  hideSupporter?: boolean;
 }
 
 export interface Order {
@@ -125,7 +147,7 @@ export interface Order {
   trees: number;
   mode: ContributionMode;
   percentage: ContributionPercentage | null;
-  pricePerTonneCents: number;
+  pricePerTreeCents: number;
   totalCents: number;
   status: OrderStatus;
   createdAt: number; // Unix milliseconds.

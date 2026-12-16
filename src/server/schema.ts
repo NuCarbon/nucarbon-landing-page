@@ -9,12 +9,25 @@ import type {
   CommunityPost,
   Footprint,
   Project,
+  ProjectSupporter,
   UUID,
 } from '../types/app';
 import { isSlug, isUuid } from './ids.ts';
 
-interface ProjectDocument extends Omit<Project, 'id' | 'location'> {
+/** `key` (owner UID, or the order ID without one) de-duplicates supporters; it stays server-side. */
+export interface SupporterDocument extends ProjectSupporter {
+  key: string;
+}
+
+interface ProjectDocument extends Omit<
+  Project,
+  'id' | 'location' | 'video' | 'treeGoal' | 'treesSupported' | 'supporters'
+> {
   location: GeoPoint;
+  video?: Project['video'];
+  treeGoal?: number | null;
+  treesSupported?: number;
+  recentSupporters?: SupporterDocument[];
   createdAt: Timestamp;
 }
 interface PostDocument extends Omit<CommunityPost, 'id' | 'author' | 'createdAt'> {
@@ -55,6 +68,8 @@ const isCount = (value: unknown): value is number =>
   isNonNegative(value) && Number.isSafeInteger(value);
 const isText = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0;
+/** The 11-character ID of a YouTube video. */
+const isYoutubeId = (value: unknown) => typeof value === 'string' && /^[\w-]{11}$/.test(value);
 /** HTTPS URLs or same-origin absolute paths; rejects javascript:, data: and "//host". */
 const isSafeUrl = (value: unknown) =>
   typeof value === 'string' && (/^https:\/\/[^\s]+$/.test(value) || /^\/(?!\/)[^\s]*$/.test(value));
@@ -74,7 +89,14 @@ function validateAuthor(data: Fields, path: string) {
 
 const PROJECT_LISTS: Record<string, (item: Fields) => boolean> = {
   gallery: (item) => isSafeUrl(item.url) && isText(item.alt),
-  species: (item) => isText(item.name) && isText(item.scientificName),
+  species: (item) =>
+    isText(item.name) &&
+    isText(item.scientificName) &&
+    (item.image === undefined ||
+      (isRecord(item.image) &&
+        isSafeUrl(item.image.url) &&
+        isText(item.image.credit) &&
+        isSafeUrl(item.image.sourceUrl))),
   impacts: (item) => isText(item.title) && isText(item.description),
   timeline: (item) => isText(item.label) && isText(item.description),
   documents: (item) => isText(item.title) && isSafeUrl(item.url),
@@ -94,17 +116,43 @@ function validateProject(data: Fields, path: string) {
     path,
     'restorationProgress must be a 0-1 ratio',
   );
-  ensure(
-    isCount(data.pricePerTonneCents) && data.pricePerTonneCents > 0,
-    path,
-    'pricePerTonneCents',
-  );
   for (const key of ['summary', 'description', 'municipality', 'state', 'methodology']) {
     ensure(isText(data[key]), path, key);
   }
-  for (const key of ['treesPlanted', 'carbonTonnes', 'participants']) {
-    ensure(isNonNegative(data[key]), path, key);
+  for (const key of ['treesPlanted', 'carbonTonnes']) {
+    ensure(data[key] === null || isNonNegative(data[key]), path, key);
   }
+  ensure(isCount(data.participants), path, 'participants');
+  const supporters = data.recentSupporters;
+  ensure(
+    supporters === undefined ||
+      (Array.isArray(supporters) &&
+        supporters.every(
+          (item) =>
+            isRecord(item) &&
+            isText(item.key) &&
+            isText(item.initial) &&
+            (item.photoUrl === null || isSafeUrl(item.photoUrl)),
+        )),
+    path,
+    'recentSupporters',
+  );
+  ensure(
+    data.treeGoal === undefined ||
+      data.treeGoal === null ||
+      (isCount(data.treeGoal) && data.treeGoal > 0),
+    path,
+    'treeGoal',
+  );
+  ensure(data.treesSupported === undefined || isCount(data.treesSupported), path, 'treesSupported');
+  const { video } = data;
+  ensure(
+    video === undefined ||
+      video === null ||
+      (isRecord(video) && isYoutubeId(video.youtubeId) && isText(video.title)),
+    path,
+    'video',
+  );
   for (const [key, isValidItem] of Object.entries(PROJECT_LISTS)) {
     const list = data[key];
     ensure(Array.isArray(list), path, key);
@@ -188,12 +236,18 @@ export function projectToJSON(id: string, data: unknown): Project {
     treesPlanted: project.treesPlanted,
     carbonTonnes: project.carbonTonnes,
     participants: project.participants,
+    supporters: (project.recentSupporters ?? []).map(({ photoUrl, initial }) => ({
+      photoUrl,
+      initial,
+    })),
     species: project.species,
     impacts: project.impacts,
     timeline: project.timeline,
     methodology: project.methodology,
     documents: project.documents,
-    pricePerTonneCents: project.pricePerTonneCents,
+    treeGoal: project.treeGoal ?? null,
+    treesSupported: project.treesSupported ?? 0,
+    video: project.video ?? null,
   };
 }
 

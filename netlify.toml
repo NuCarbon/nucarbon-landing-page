@@ -8,11 +8,21 @@
 [functions]
   directory = "netlify/functions"
 
+# Firebase Auth's handler pages, served from the site's own domain so Google's sign-in screen
+# names nucarbon.com.br instead of firebaseapp.com. Production sets PUBLIC_FIREBASE_AUTH_DOMAIN
+# to nucarbon.com.br; other contexts keep nucarbon-homolog.firebaseapp.com and never hit this.
+[[redirects]]
+  from = "/__/auth/*"
+  to = "https://nucarbon-page.firebaseapp.com/__/auth/:splat"
+  status = 200
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
+    # SAMEORIGIN, not DENY: popup sign-in embeds the auth handler's iframe from our own domain.
+    X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000; includeSubDomains"

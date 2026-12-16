@@ -53,6 +53,7 @@ const countOf = (count: number, singular: string, plural: string) =>
   `${integer.format(count)} ${count === 1 ? singular : plural}`;
 
 export const formatTrees = (count: number) => countOf(count, 'árvore', 'árvores');
+export const formatSeedlings = (count: number) => countOf(count, 'muda', 'mudas');
 
 /** "Campinas, SP" */
 export const formatPlace = ({ municipality, state }: Pick<Project, 'municipality' | 'state'>) =>

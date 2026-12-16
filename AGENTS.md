@@ -103,8 +103,9 @@ script 404s) until it is restarted.
   `parseAnswers`, used by both client and server validation), `flow.ts`, `calculate.ts`,
   `coefficients.ts`, `categories.ts`, `tips.ts`, `share.ts` (`encodeShareCode`/`decodeShareCode`,
   share URLs and image sizes).
-- `checkout/amount.ts` (`calculateAmount`, `QUANTITY_TONNES`, `CONTRIBUTION_PERCENTAGES`),
-  `checkout/trees.ts` (`treesForTonnes`), `certificates.ts` (`CERTIFICATE_VALIDITY_MS` = 365 days,
+- `checkout/amount.ts` (`calculateAmount`, `QUANTITY_TREES`, `PRICE_PER_TREE_CENTS` = R$ 30 per
+  muda for every project, `CONTRIBUTION_PERCENTAGES`), `checkout/trees.ts` (`treesForTonnes`,
+  `tonnesForTrees`), `certificates.ts` (`CERTIFICATE_VALIDITY_MS` = 365 days,
   `isCertificateActive`, `supportSummary` for the dashboard, `certificatePath`, `certificateNumber`),
   `urls.ts` (`safeReturnTo`, `loginPath`), `projects.ts` (`projectPath`, `projectCardView`,
   `setProjectsCacheHeaders`), `share-links.ts` (`withShareUtm`, `shareMessage`,
@@ -208,15 +209,19 @@ one transaction creates missing docs and fills only absent fields (idempotent).
 
 ## Known open items
 
-- Live projects have `pricePerTonneCents: 100`, while fixtures use 7500 (R$ 75/t). With Stripe
-  this is a real price (R$ 1,00/t): totals under `MIN_CHARGE_CENTS` (R$ 0,50, Stripe's BRL
-  minimum) are refused, so small quantities cannot be paid there.
-- `treeAbsorption = 0.15` t/tree/year looks high (published figures are ~0.02). Certificates use
-  it for their tree count (`treesForTonnes`).
+- Contributions are sold in mudas at a code constant (`PRICE_PER_TREE_CENTS`); the old
+  `pricePerTonneCents` field still sits on existing project documents but is no longer read.
+- `treeAbsorption = 0.15` t/tree/year looks high (published figures are ~0.02). It converts a
+  footprint into mudas and sets the tonnes each muda carries on orders and certificates
+  (`treesForTonnes`, `tonnesForTrees`).
 - Payments: refunds do not revoke certificates yet (`status: 'revoked'` exists for that); guest
   checkout ("pay first, sign in after") and claiming by email are not built, although orders and
-  certificates already allow a null `ownerUid`; payments do not update a project's
-  `participants`/`treesPlanted`.
+  certificates already allow a null `ownerUid`; a settled payment adds its mudas to the project's
+  `treesSupported` (the card's progress toward `treeGoal` and the page's "Árvores apoiadas"), counts
+  a new account in `participants`, puts it first in `recentSupporters` (photo or initial, shown
+  publicly from 3 supporters; the `key` stays server-side; the checkout's `hideSupporter`
+  opt-out counts the account but keeps or removes it from the avatars) and purges the `projects` CDN cache tag.
+  `treesPlanted`/`carbonTonnes` are null until measured (a legacy 0 also hides them).
 - Sandbox orders and certificates created before `nucarbon-homolog` existed are still in
   production's `orders`/`certificates` and verify like real ones; delete them before launch.
 - Seed copy still contains placeholders ("Projeto ilustrativo", "Município não informado").

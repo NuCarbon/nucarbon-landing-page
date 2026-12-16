@@ -7,3 +7,7 @@ export function treesForTonnes(tonnes: number): number {
   // Rounding first keeps 0.3 / 0.15 at 2 instead of 2.0000000000000004 → 3.
   return Math.ceil(Math.round((tonnes / coefficients.treeAbsorption) * 1e6) / 1e6);
 }
+
+/** Tonnes of CO₂e that `trees` absorb in a year, rounded to 0,01 t. */
+export const tonnesForTrees = (trees: number) =>
+  Math.round(trees * coefficients.treeAbsorption * 100) / 100;

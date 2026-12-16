@@ -5,19 +5,20 @@
 // a later "pay first, sign in after" flow can attach them to an account. Today every order has an
 // owner: /api/checkouts requires sign-in.
 import { randomUUID } from 'node:crypto';
-import { Timestamp } from 'firebase-admin/firestore';
+import { purgeCache } from '@netlify/functions';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { certificateValidUntil } from '../lib/certificates.ts';
 import {
   CONTRIBUTION_PERCENTAGES,
+  PRICE_PER_TREE_CENTS,
   calculateAmount,
-  isChargeable,
-  isValidQuantity,
+  isValidTrees,
   type AmountInput,
   type ContributionPercentage,
 } from '../lib/checkout/amount.ts';
-import { treesForTonnes } from '../lib/checkout/trees.ts';
 import { formatCo2e, formatTrees } from '../lib/format.ts';
+import { PROJECTS_CACHE_TAG } from '../lib/projects.ts';
 import type {
   CheckoutRequest,
   CheckoutSessionResponse,
@@ -29,7 +30,7 @@ import { db } from './firebase.ts';
 import { HttpError } from './http.ts';
 import { isSlug, isUuid } from './ids.ts';
 import { readProjectBySlug, readUser } from './repository.ts';
-import type { CertificateDocument } from './schema.ts';
+import type { CertificateDocument, SupporterDocument } from './schema.ts';
 import { isRecord } from './schema.ts';
 import { stripe, type Stripe } from './stripe.ts';
 
@@ -52,21 +53,23 @@ interface OrderDocument {
   trees: number;
   mode: Order['mode'];
   percentage: ContributionPercentage | null;
-  pricePerTonneCents: number;
+  pricePerTreeCents: number;
   totalCents: number;
   currency: typeof CURRENCY;
   status: OrderStatus;
   stripeSessionId: string | null;
   certificateId: UUID | null;
+  /** The buyer's Google photo, shown among the project's supporters. Absent on older orders. */
+  photoUrl?: string | null;
+  /** The buyer opted out of the supporters' avatars. Absent (shown) on older orders. */
+  hideSupporter?: boolean;
   createdAt: Timestamp;
   expiresAt: Timestamp;
   paidAt?: Timestamp;
 }
 
-type ValidCheckoutRequest = CheckoutRequest &
-  (
-    | { mode: 'manual'; quantity: number }
-    | { mode: 'percentage'; percentage: ContributionPercentage }
+type ValidCheckoutRequest = CheckoutRequest & { hideSupporter: boolean } & (
+    { mode: 'manual'; trees: number } | { mode: 'percentage'; percentage: ContributionPercentage }
   );
 
 const orderRef = (id: string) => db().collection('orders').doc(id);
@@ -82,16 +85,20 @@ export function parseCheckoutRequest(body: unknown): ValidCheckoutRequest {
   }
   const key = body.key;
   const slug = body.slug;
+  if (body.hideSupporter !== undefined && typeof body.hideSupporter !== 'boolean') {
+    throw new HttpError(400, 'Invalid checkout');
+  }
+  const hideSupporter = body.hideSupporter ?? false;
 
   if (body.mode === 'percentage') {
     if (!isContributionPercentage(body.percentage)) throw new HttpError(400, 'Invalid percentage');
-    return { key, slug, mode: 'percentage', percentage: body.percentage };
+    return { key, slug, hideSupporter, mode: 'percentage', percentage: body.percentage };
   }
   if (body.mode === 'manual') {
-    if (typeof body.quantity !== 'number' || !isValidQuantity(body.quantity)) {
+    if (typeof body.trees !== 'number' || !isValidTrees(body.trees)) {
       throw new HttpError(400, 'Invalid quantity');
     }
-    return { key, slug, mode: 'manual', quantity: body.quantity };
+    return { key, slug, hideSupporter, mode: 'manual', trees: body.trees };
   }
   throw new HttpError(400, 'Invalid checkout');
 }
@@ -106,7 +113,7 @@ export function toOrder(id: string, order: OrderDocument): Order {
     trees: order.trees,
     mode: order.mode,
     percentage: order.percentage,
-    pricePerTonneCents: order.pricePerTonneCents,
+    pricePerTreeCents: order.pricePerTreeCents,
     totalCents: order.totalCents,
     status: order.status,
     createdAt: order.createdAt.toMillis(),
@@ -116,15 +123,11 @@ export function toOrder(id: string, order: OrderDocument): Order {
   };
 }
 
-/** The server resolves the price and the saved footprint; the client only picks an option. */
-async function resolveAmount(
-  uid: string,
-  request: ValidCheckoutRequest,
-  pricePerTonneCents: number,
-) {
+/** The server resolves the saved footprint; the client only picks an option. */
+async function resolveAmount(uid: string, request: ValidCheckoutRequest) {
   let input: AmountInput;
   if (request.mode === 'manual') {
-    input = { mode: 'manual', quantity: request.quantity };
+    input = { mode: 'manual', trees: request.trees };
   } else {
     const { footprint } = await readUser(uid);
     if (!footprint) throw new HttpError(400, 'Saved footprint required');
@@ -135,14 +138,11 @@ async function resolveAmount(
     };
   }
 
-  let amount: ReturnType<typeof calculateAmount>;
   try {
-    amount = calculateAmount(input, pricePerTonneCents);
+    return calculateAmount(input);
   } catch {
     throw new HttpError(400, 'Invalid quantity');
   }
-  if (!isChargeable(amount.totalCents)) throw new HttpError(400, 'Amount below minimum');
-  return amount;
 }
 
 /** Reads an order of `uid`; another account's order is reported as missing. */
@@ -163,12 +163,21 @@ async function createOrder(user: DecodedIdToken, request: ValidCheckoutRequest) 
 
   const project = await readProjectBySlug(request.slug);
   if (!project) throw new HttpError(404, 'Project not found');
-  const amount = await resolveAmount(user.uid, request, project.pricePerTonneCents);
+  const amount = await resolveAmount(user.uid, request);
 
   const now = Date.now();
   const order: OrderDocument = {
     ownerUid: user.uid,
     holderName: typeof user.name === 'string' ? user.name.trim() : '',
+    // Only HTTPS photos: the project document is validated on every read.
+    // Not even stored when the buyer opts out of the supporters' avatars.
+    photoUrl:
+      !request.hideSupporter &&
+      typeof user.picture === 'string' &&
+      /^https:\/\/\S+$/.test(user.picture)
+        ? user.picture
+        : null,
+    hideSupporter: request.hideSupporter,
     email: user.email ?? null,
     projectId: project.id,
     projectSlug: project.slug,
@@ -176,10 +185,10 @@ async function createOrder(user: DecodedIdToken, request: ValidCheckoutRequest) 
     municipality: project.municipality,
     state: project.state,
     quantityTonnes: amount.quantityTonnes,
-    trees: treesForTonnes(amount.quantityTonnes),
+    trees: amount.trees,
     mode: request.mode,
     percentage: request.mode === 'percentage' ? request.percentage : null,
-    pricePerTonneCents: project.pricePerTonneCents,
+    pricePerTreeCents: PRICE_PER_TREE_CENTS,
     totalCents: amount.totalCents,
     currency: CURRENCY,
     status: 'pending',
@@ -345,8 +354,10 @@ export async function applySessionUpdate(
   const orderId = session.metadata?.orderId;
   if (!isUuid(orderId)) return null;
   const ref = orderRef(orderId);
+  let paidNow = false;
 
-  return db().runTransaction(async (transaction) => {
+  const updated = await db().runTransaction<OrderDocument | null>(async (transaction) => {
+    paidNow = false; // A retried transaction starts over.
     const snapshot = await transaction.get(ref);
     if (!snapshot.exists) return null;
     const order = snapshot.data() as OrderDocument;
@@ -364,6 +375,21 @@ export async function applySessionUpdate(
         transaction.update(ref, { status: outcome });
         return { ...order, status: outcome };
       case 'paid': {
+        // Firestore transactions read before they write.
+        const projectRef = db().collection('projects').doc(order.projectId);
+        const project = await transaction.get(projectRef);
+        // An account that already holds a certificate of this project is not a new participant.
+        const returning =
+          order.ownerUid !== null &&
+          !(
+            await transaction.get(
+              db()
+                .collection('certificates')
+                .where('projectId', '==', order.projectId)
+                .where('ownerUid', '==', order.ownerUid)
+                .limit(1),
+            )
+          ).empty;
         const certificateId = randomUUID() as UUID;
         const paidAt = Timestamp.fromMillis(now);
         const certificate: CertificateDocument = {
@@ -384,8 +410,53 @@ export async function applySessionUpdate(
         };
         transaction.create(certificateRef(certificateId), certificate);
         transaction.update(ref, { status: 'paid', paidAt, certificateId });
+        // Counts toward the project's goal and supporters. A deleted project must not block
+        // the certificate.
+        if (project.exists) {
+          const current: unknown = project.get('recentSupporters');
+          transaction.update(projectRef, {
+            treesSupported: FieldValue.increment(order.trees),
+            ...(returning ? {} : { participants: FieldValue.increment(1) }),
+            recentSupporters: withSupporter(
+              Array.isArray(current) ? current : [],
+              {
+                key: order.ownerUid ?? orderId,
+                photoUrl: order.photoUrl ?? null,
+                initial: certificate.holderName.trim().charAt(0).toLocaleUpperCase('pt-BR') || 'A',
+              },
+              order.hideSupporter === true,
+            ),
+          });
+        }
+        paidNow = true;
         return { ...order, status: 'paid', paidAt, certificateId };
       }
     }
   });
+  if (paidNow) await purgeProjectPages();
+  return updated;
+}
+
+/**
+ * Puts `supporter` first in a project's latest-supporters list, once, keeping the newest 3.
+ * A `hidden` supporter (opted out) is removed instead: their latest choice wins.
+ */
+export function withSupporter(
+  current: readonly SupporterDocument[],
+  supporter: SupporterDocument,
+  hidden = false,
+): SupporterDocument[] {
+  const others = current.filter(({ key }) => key !== supporter.key);
+  return (hidden ? others : [supporter, ...others]).slice(0, 3);
+}
+
+/** Drops cached project pages so a payment's mudas show there at once. Best effort. */
+async function purgeProjectPages(): Promise<void> {
+  // Only Netlify's runtime has the token, and a CDN to purge.
+  if (!process.env.NETLIFY_PURGE_API_TOKEN) return;
+  try {
+    await purgeCache({ tags: [PROJECTS_CACHE_TAG] });
+  } catch (error) {
+    console.error('Unable to purge cached project pages', error);
+  }
 }
