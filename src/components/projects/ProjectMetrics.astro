@@ -23,11 +23,11 @@ const metrics = [
   { label: 'Carbono estimado', value: measured(project.carbonTonnes, formatCo2e) },
 ].filter((metric): metric is { label: string; value: string } => metric.value !== null);
 
-// Supporters show once there are three, as the latest avatars plus how many others.
-const MIN_PARTICIPANTS = 3;
-const avatars = project.supporters.slice(0, 3);
+// The latest supporters with a photo, plus how many others. Older documents may still hold
+// photoless entries.
+const avatars = project.supporters.filter(({ photoUrl }) => photoUrl).slice(0, 3);
 const others = project.participants - avatars.length;
-const showParticipants = project.participants >= MIN_PARTICIPANTS;
+const showParticipants = project.participants > 0;
 ---
 
 <dl class="metrics">
@@ -48,11 +48,13 @@ const showParticipants = project.participants >= MIN_PARTICIPANTS;
         </span>
         {others > 0 && (
           <span class="metric__more" aria-hidden="true">
-            + {formatInteger(others)} {others === 1 ? 'pessoa' : 'pessoas'}
+            {avatars.length > 0 && '+ '}
+            {formatInteger(others)} {others === 1 ? 'pessoa' : 'pessoas'}
           </span>
         )}
         <span class="visually-hidden">
-          {formatInteger(project.participants)} pessoas apoiaram este projeto
+          {formatInteger(project.participants)}{' '}
+          {project.participants === 1 ? 'pessoa apoiou' : 'pessoas apoiaram'} este projeto
         </span>
       </dd>
     </div>

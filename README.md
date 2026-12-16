@@ -78,7 +78,7 @@ not firebaseapp.com). `netlify.toml` proxies `/__/auth/*` to `nucarbon-page.fire
    Authorized domains lists `nucarbon.com.br`.
 2. Only then set `PUBLIC_FIREBASE_AUTH_DOMAIN=nucarbon.com.br` in Netlify's production context and
    redeploy; before step 1 it fails with `redirect_uri_mismatch`.
-3. Google Auth Platform → Branding: app name Nucarbon, logo `branding/google-oauth-logo-120.png`,
+3. Google Auth Platform → Branding: app name Nucarbon, logo `branding/google-oauth-logo.png`,
    home page `https://nucarbon.com.br`, privacy policy `https://nucarbon.com.br/privacidade`,
    authorized domain `nucarbon.com.br`; then request brand verification.
 

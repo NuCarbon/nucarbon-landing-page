@@ -73,11 +73,7 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
     const amount = amounts.get(percentage);
     option(percentage).disabled = !amount;
     if (amount) {
-      setText(
-        presets,
-        `[data-preset-label="${percentage}"]`,
-        `${percentage}% (${formatSeedlings(amount.trees)})`,
-      );
+      setText(presets, `[data-preset-label="${percentage}"]`, formatSeedlings(amount.trees));
     }
   }
   if (footprint !== null && amounts.size) {

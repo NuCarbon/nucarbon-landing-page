@@ -35,96 +35,96 @@ const unmeasured = {
 };
 
 const projects = [
-  {
-    id: ids.mataAtlantica,
-    data: {
-      ...unmeasured,
-      name: 'Restauração Corredores da Mata Atlântica',
-      slug: 'corredores-mata-atlantica',
-      biome: Biome.AtlanticForest,
-      status: ProjectStatus.Monitoring,
-      location: new GeoPoint(-22.53, -52.17),
-      areaHectares: 120,
-      restorationProgress: 0.65,
-      createdAt: at('2026-01-01T12:00:00Z'),
-      summary:
-        'Projeto ilustrativo de restauração da Mata Atlântica para conhecer a plataforma Nucarbon.',
-      description:
-        'Esta página apresenta um projeto ilustrativo de corredores da Mata Atlântica. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
-      municipality: 'Município não informado',
-      state: 'SP',
-      gallery: [
-        {
-          url: '/projects/forest-hero-2.jpg',
-          alt: 'Imagem ilustrativa de floresta, sem vínculo com a área do projeto',
-        },
-        {
-          url: '/projects/forest-portrait.jpg',
-          alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
-        },
-      ],
-    },
-  },
-  {
-    id: ids.cerrado,
-    data: {
-      ...unmeasured,
-      name: 'Guardiões do Cerrado e Nascentes',
-      slug: 'guardioes-cerrado-nascentes',
-      biome: Biome.Cerrado,
-      status: ProjectStatus.Planting,
-      location: new GeoPoint(-14.13, -47.51),
-      areaHectares: 85,
-      restorationProgress: 0.4,
-      createdAt: at('2026-01-02T12:00:00Z'),
-      summary:
-        'Projeto ilustrativo de proteção de nascentes no Cerrado para conhecer a plataforma Nucarbon.',
-      description:
-        'Esta página apresenta um projeto ilustrativo de conservação do Cerrado e de nascentes. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
-      municipality: 'Município não informado',
-      state: 'GO',
-      gallery: [
-        {
-          url: '/projects/forest-hero-2.jpg',
-          alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
-        },
-        {
-          url: '/projects/forest-portrait-2.jpg',
-          alt: 'Imagem ilustrativa de paisagem natural, sem vínculo com a área do projeto',
-        },
-      ],
-    },
-  },
-  {
-    id: ids.valeDoParaiba,
-    data: {
-      ...unmeasured,
-      name: 'Reflorestamento Biodiverso Vale do Paraíba',
-      slug: 'vale-do-paraiba',
-      biome: Biome.AtlanticForest,
-      status: ProjectStatus.Monitoring,
-      location: new GeoPoint(-22.47, -44.45),
-      areaHectares: 135,
-      restorationProgress: 0.85,
-      createdAt: at('2026-01-03T12:00:00Z'),
-      summary:
-        'Projeto ilustrativo de reflorestamento no Vale do Paraíba para conhecer a plataforma Nucarbon.',
-      description:
-        'Esta página apresenta um projeto ilustrativo de reflorestamento biodiverso no Vale do Paraíba. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
-      municipality: 'Município não informado',
-      state: 'RJ',
-      gallery: [
-        {
-          url: '/projects/forest-hero-4.jpg',
-          alt: 'Imagem ilustrativa de floresta, sem vínculo com a área do projeto',
-        },
-        {
-          url: '/projects/forest-portrait-2.jpg',
-          alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
-        },
-      ],
-    },
-  },
+  // {
+  //   id: ids.mataAtlantica,
+  //   data: {
+  //     ...unmeasured,
+  //     name: 'Restauração Corredores da Mata Atlântica',
+  //     slug: 'corredores-mata-atlantica',
+  //     biome: Biome.AtlanticForest,
+  //     status: ProjectStatus.Monitoring,
+  //     location: new GeoPoint(-22.53, -52.17),
+  //     areaHectares: 120,
+  //     restorationProgress: 0.65,
+  //     createdAt: at('2026-01-01T12:00:00Z'),
+  //     summary:
+  //       'Projeto ilustrativo de restauração da Mata Atlântica para conhecer a plataforma Nucarbon.',
+  //     description:
+  //       'Esta página apresenta um projeto ilustrativo de corredores da Mata Atlântica. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
+  //     municipality: 'Município não informado',
+  //     state: 'SP',
+  //     gallery: [
+  //       {
+  //         url: '/projects/forest-hero-2.jpg',
+  //         alt: 'Imagem ilustrativa de floresta, sem vínculo com a área do projeto',
+  //       },
+  //       {
+  //         url: '/projects/forest-portrait.jpg',
+  //         alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
+  //       },
+  //     ],
+  //   },
+  // },
+  // {
+  //   id: ids.cerrado,
+  //   data: {
+  //     ...unmeasured,
+  //     name: 'Guardiões do Cerrado e Nascentes',
+  //     slug: 'guardioes-cerrado-nascentes',
+  //     biome: Biome.Cerrado,
+  //     status: ProjectStatus.Planting,
+  //     location: new GeoPoint(-14.13, -47.51),
+  //     areaHectares: 85,
+  //     restorationProgress: 0.4,
+  //     createdAt: at('2026-01-02T12:00:00Z'),
+  //     summary:
+  //       'Projeto ilustrativo de proteção de nascentes no Cerrado para conhecer a plataforma Nucarbon.',
+  //     description:
+  //       'Esta página apresenta um projeto ilustrativo de conservação do Cerrado e de nascentes. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
+  //     municipality: 'Município não informado',
+  //     state: 'GO',
+  //     gallery: [
+  //       {
+  //         url: '/projects/forest-hero-2.jpg',
+  //         alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
+  //       },
+  //       {
+  //         url: '/projects/forest-portrait-2.jpg',
+  //         alt: 'Imagem ilustrativa de paisagem natural, sem vínculo com a área do projeto',
+  //       },
+  //     ],
+  //   },
+  // },
+  // {
+  //   id: ids.valeDoParaiba,
+  //   data: {
+  //     ...unmeasured,
+  //     name: 'Reflorestamento Biodiverso Vale do Paraíba',
+  //     slug: 'vale-do-paraiba',
+  //     biome: Biome.AtlanticForest,
+  //     status: ProjectStatus.Monitoring,
+  //     location: new GeoPoint(-22.47, -44.45),
+  //     areaHectares: 135,
+  //     restorationProgress: 0.85,
+  //     createdAt: at('2026-01-03T12:00:00Z'),
+  //     summary:
+  //       'Projeto ilustrativo de reflorestamento no Vale do Paraíba para conhecer a plataforma Nucarbon.',
+  //     description:
+  //       'Esta página apresenta um projeto ilustrativo de reflorestamento biodiverso no Vale do Paraíba. Os dados de área e progresso são os valores já cadastrados. Imagens e localização servem à demonstração; resultados de carbono, plantio e participação ainda não foram informados.',
+  //     municipality: 'Município não informado',
+  //     state: 'RJ',
+  //     gallery: [
+  //       {
+  //         url: '/projects/forest-hero-4.jpg',
+  //         alt: 'Imagem ilustrativa de floresta, sem vínculo com a área do projeto',
+  //       },
+  //       {
+  //         url: '/projects/forest-portrait-2.jpg',
+  //         alt: 'Imagem ilustrativa de vegetação, sem vínculo com a área do projeto',
+  //       },
+  //     ],
+  //   },
+  // },
   {
     id: ids.mataRibeiraoCachoeira,
     data: {
@@ -344,6 +344,6 @@ const posts = [
 /** Every seeded document, authors before the posts that reference them. */
 export const fixtures = [
   ...projects.map(({ id, data }) => ({ path: `projects/${id}`, data })),
-  ...authors.map(({ id, data }) => ({ path: `authors/${id}`, data })),
-  ...posts.map(({ id, data }) => ({ path: `posts/${id}`, data })),
+  // ...authors.map(({ id, data }) => ({ path: `authors/${id}`, data })),
+  // ...posts.map(({ id, data }) => ({ path: `posts/${id}`, data })),
 ];

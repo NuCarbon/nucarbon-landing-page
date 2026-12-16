@@ -106,7 +106,7 @@ test('the order JSON exposes no owner, email or Stripe session', () => {
 });
 
 test('the latest supporters list keeps each account once, newest first, at most three', () => {
-  const person = (key) => ({ key, photoUrl: null, initial: key.toUpperCase() });
+  const person = (key) => ({ key, photoUrl: `https://example.com/${key}.jpg`, initial: 'X' });
   let list = [];
   for (const key of ['a', 'b', 'c']) list = withSupporter(list, person(key));
   assert.deepEqual(
@@ -125,7 +125,7 @@ test('the latest supporters list keeps each account once, newest first, at most 
 });
 
 test('an opted-out supporter leaves the avatars, and is never added to them', () => {
-  const person = (key) => ({ key, photoUrl: null, initial: key.toUpperCase() });
+  const person = (key) => ({ key, photoUrl: `https://example.com/${key}.jpg`, initial: 'X' });
   const list = [person('c'), person('b'), person('a')];
   assert.deepEqual(
     withSupporter(list, person('b'), true).map(({ key }) => key),
@@ -134,5 +134,21 @@ test('an opted-out supporter leaves the avatars, and is never added to them', ()
   assert.deepEqual(
     withSupporter(list, person('d'), true).map(({ key }) => key),
     ['c', 'b', 'a'],
+  );
+});
+
+test('only supporters with a photo fill the avatars', () => {
+  const photo = (key) => ({ key, photoUrl: `https://example.com/${key}.jpg`, initial: 'X' });
+  const noPhoto = (key) => ({ key, photoUrl: null, initial: 'X' });
+  const list = [photo('c'), noPhoto('b'), photo('a')];
+  assert.deepEqual(
+    withSupporter(list, noPhoto('d')).map(({ key }) => key),
+    ['c', 'a'],
+    'not added, and legacy photoless entries are dropped',
+  );
+  assert.deepEqual(
+    withSupporter(list, noPhoto('c')).map(({ key }) => key),
+    ['a'],
+    'a supporter who lost their photo leaves',
   );
 });
