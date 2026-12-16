@@ -289,50 +289,13 @@ const initialQuantity = 1;
     line-height: 1.4;
     cursor: pointer;
 
-    // Drawn, not native: Safari's native box sits off the text and ignores the brand color.
-    // 1rem box centered on the first 1.225rem (0.875rem × 1.4) line.
     input {
-      display: grid;
       flex: none;
-      place-content: center;
-      width: 1rem;
-      height: 1rem;
-      margin: 0.1125rem 0 0;
-      appearance: none;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-xs);
+      width: 1.125rem;
+      height: 1.125rem;
+      margin: 0.05rem 0 0;
+      accent-color: var(--color-primary);
       cursor: pointer;
-      transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast);
-
-      &::before {
-        width: 0.3rem;
-        height: 0.55rem;
-        margin-top: -0.1rem;
-        border: solid var(--color-on-primary);
-        border-width: 0 2px 2px 0;
-        transform: rotate(45deg) scale(0);
-        content: '';
-      }
-
-      &:checked {
-        background: var(--color-primary);
-        border-color: var(--color-primary);
-
-        &::before {
-          transform: rotate(45deg) scale(1);
-        }
-      }
-
-      &:focus-visible {
-        @include mx.focus-ring;
-      }
-    }
-
-    &:hover input:not(:checked) {
-      border-color: var(--color-primary);
     }
   }
 
