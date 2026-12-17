@@ -113,3 +113,14 @@ test('zero emissions and invalid distances produce finite nonnegative results', 
   assert.deepEqual(zero.tips, []);
   assert.ok(zero.categories.every((item) => item.percentage === 0));
 });
+
+test('meat diets add their monthly meat to the vegetarian base', () => {
+  // 12 months × (kg × Brazilian kgCO₂e/kg: beef 55, chicken 3.9, pork 4.6) + 0.8 t.
+  assert.equal(coefficients.food[FoodAnswer.Moderate], 3.11);
+  assert.equal(coefficients.food[FoodAnswer.High], 7.4);
+});
+
+test('energy answers are their monthly kWh on the 2025 national grid factor', () => {
+  // 12 months × kWh × 0.0461 kgCO₂e/kWh.
+  assert.deepEqual(coefficients.energy, { low: 0.083, medium: 0.166, high: 0.249 });
+});

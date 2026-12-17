@@ -183,7 +183,7 @@ export const calculatorSteps: readonly CalculatorStep[] = [
       {
         value: FoodAnswer.High,
         label: 'Alto consumo de carne',
-        description: 'Base proteica focada em carnes todos os dias.',
+        description: 'Carne vermelha, principalmente bovina, todos os dias.',
         icon: 'meat',
       },
     ],

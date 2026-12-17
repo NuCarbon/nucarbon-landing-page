@@ -125,6 +125,7 @@ script 404s) until it is restarted.
   to `treeAbsorption` or a project's price only affects new orders.
 - Contact form field names `nome email assunto mensagem` (the Apps Script reads them).
 - Emission factors in `lib/calculator/coefficients.ts` are product decisions, not refactor targets.
+  Their sources are in `docs/fatores-de-emissao.md`; update it with any change.
 - Share code v1 tables in `lib/calculator/share.ts` (shared links depend on them; a new option
   means a version 2 code).
 
