@@ -67,17 +67,14 @@ export async function initializeContributionPanel(panel: HTMLElement): Promise<v
     requireElement<HTMLInputElement>(presets, `input[value="${value}"]`);
 
   const footprint = await readFootprint();
+  requireElement(panel, '[data-footprint-loading]').remove();
   const amounts = presetAmounts(footprint);
 
   for (const percentage of CONTRIBUTION_PERCENTAGES) {
     const amount = amounts.get(percentage);
     option(percentage).disabled = !amount;
     if (amount) {
-      setText(
-        presets,
-        `[data-preset-label="${percentage}"]`,
-        `${percentage}% (${formatSeedlings(amount.trees)})`,
-      );
+      setText(presets, `[data-preset-label="${percentage}"]`, formatSeedlings(amount.trees));
     }
   }
   if (footprint !== null && amounts.size) {

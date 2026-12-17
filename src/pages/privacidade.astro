@@ -5,7 +5,7 @@ import PageHeader from '../components/ui/PageHeader.astro';
 import { contact, site } from '../data/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const UPDATED_AT = '15 de dezembro de 2026';
+const UPDATED_AT = '16 de dezembro de 2026';
 const mail = `mailto:${contact.email}`;
 ---
 
@@ -66,11 +66,11 @@ const mail = `mailto:${contact.email}`;
       <h3>Apoiadores do projeto</h3>
       <p>
         Depois de uma contribuição paga, a página pública do projeto pode mostrar a sua foto de
-        perfil do Google (ou, sem foto, a inicial do seu nome) entre os três apoiadores mais
-        recentes, junto com o número total de apoiadores. Seu nome e seu e-mail não aparecem. Para
-        não aparecer, marque “Não mostrar minha foto entre os apoiadores do projeto” ao contribuir:
-        sua contribuição entra apenas no total, sua foto nem é guardada no pedido e, se você já
-        aparecia, deixa de aparecer. Para sair depois, escreva para{' '}
+        perfil do Google entre as fotos dos três apoiadores mais recentes, junto com o número total
+        de apoiadores. Sem foto, você entra apenas no total. Seu nome e seu e-mail não aparecem.
+        Para não aparecer, marque “Não mostrar minha foto entre os apoiadores do projeto” ao
+        contribuir: sua contribuição entra apenas no total, sua foto nem é guardada no pedido e, se
+        você já aparecia, deixa de aparecer. Para sair depois, escreva para{' '}
         <a href={mail}>{contact.email}</a>.
       </p>
 

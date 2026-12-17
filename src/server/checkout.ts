@@ -438,16 +438,17 @@ export async function applySessionUpdate(
 }
 
 /**
- * Puts `supporter` first in a project's latest-supporters list, once, keeping the newest 3.
- * A `hidden` supporter (opted out) is removed instead: their latest choice wins.
+ * Puts `supporter` first in a project's latest-supporters list, once, keeping the newest 3 with a
+ * photo. A `hidden` (opted-out) or photoless supporter is removed instead: their latest order wins.
  */
 export function withSupporter(
   current: readonly SupporterDocument[],
   supporter: SupporterDocument,
   hidden = false,
 ): SupporterDocument[] {
-  const others = current.filter(({ key }) => key !== supporter.key);
-  return (hidden ? others : [supporter, ...others]).slice(0, 3);
+  // Also drops photoless entries stored before only photos were kept.
+  const others = current.filter(({ key, photoUrl }) => key !== supporter.key && photoUrl);
+  return (hidden || !supporter.photoUrl ? others : [supporter, ...others]).slice(0, 3);
 }
 
 /** Drops cached project pages so a payment's mudas show there at once. Best effort. */

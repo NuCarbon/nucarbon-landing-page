@@ -218,9 +218,9 @@ one transaction creates missing docs and fills only absent fields (idempotent).
   checkout ("pay first, sign in after") and claiming by email are not built, although orders and
   certificates already allow a null `ownerUid`; a settled payment adds its mudas to the project's
   `treesSupported` (the card's progress toward `treeGoal` and the page's "Árvores apoiadas"), counts
-  a new account in `participants`, puts it first in `recentSupporters` (photo or initial, shown
-  publicly from 3 supporters; the `key` stays server-side; the checkout's `hideSupporter`
-  opt-out counts the account but keeps or removes it from the avatars) and purges the `projects` CDN cache tag.
+  a new account in `participants`, puts it first in `recentSupporters` (the latest 3 with a
+  photo; the page shows them plus "+ N" for every other participant; the `key` stays server-side;
+  a photoless or `hideSupporter` opt-out order counts the account but removes it from the avatars) and purges the `projects` CDN cache tag.
   `treesPlanted`/`carbonTonnes` are null until measured (a legacy 0 also hides them).
 - Sandbox orders and certificates created before `nucarbon-homolog` existed are still in
   production's `orders`/`certificates` and verify like real ones; delete them before launch.
